@@ -1,0 +1,12 @@
+appId: com.ChristopherW.acchmns
+name: Web PDF canvas
+tags:
+  - bug
+  - not-automatable
+---
+# The PDF.js CDN path runs on web only. This suite is the iOS simulator, where
+# sheet music uses the native viewer.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Home"
+- assertVisible: "Gospel Hymns"
+- takeScreenshot: ios-home

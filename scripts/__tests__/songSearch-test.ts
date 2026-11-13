@@ -27,8 +27,9 @@ describe('stripSearchText', () => {
         expect(stripSearchText('Héllo, World!')).toBe('hello world');
     });
 
-    it('collapses repeated s characters the way search already does', () => {
-        expect(stripSearchText('blesssing')).toBe('ble ing');
+    it('keeps repeated s characters', () => {
+        expect(stripSearchText('blesssing')).toBe('blesssing');
+        expect(stripSearchText('Blessed')).toBe('blessed');
     });
 
     it('returns an empty string for missing text', () => {
@@ -84,6 +85,39 @@ describe('filterSongSearch', () => {
 
     it('limits matches to selected hymnals', () => {
         expect(filterSongSearch(songs, 'grace', ['ZH']).map((song) => song.number)).toEqual(['2']);
+    });
+
+    it('matches a stem without treating "able" as "bless"', () => {
+        const indexed = buildSongSearchIndex(
+            { GH: book },
+            {
+                GH: {
+                    '304': { title: 'Blessed Assurance', first_line: 'Blessed assurance' },
+                    '387': { title: 'Abundantly Able to Save', first_line: 'Who can save' },
+                    '74': { title: 'The Old Rugged Cross', first_line: 'On a hill' },
+                },
+            },
+        );
+
+        expect(filterSongSearch(indexed, 'bless').map((song) => song.number)).toEqual(['304']);
+        expect(filterSongSearch(indexed, 'cross').map((song) => song.number)).toEqual(['74']);
+    });
+
+    it('matches hymn numbers with or without leading zeros', () => {
+        const indexed = buildSongSearchIndex(
+            { GH: book },
+            {
+                GH: {
+                    '1': { title: 'All People that on Earth', first_line: 'All people' },
+                    '01': { title: 'Padded Number', first_line: 'Padded' },
+                    '10': { title: 'Calling Now', first_line: 'Calling' },
+                },
+            },
+        );
+
+        expect(filterSongSearch(indexed, '01').map((song) => song.number).sort()).toEqual(['01', '1']);
+        expect(filterSongSearch(indexed, '1').map((song) => song.number).sort()).toEqual(['01', '1']);
+        expect(filterSongSearch(indexed, '010').map((song) => song.number)).toEqual(['10']);
     });
 
     it('sorts by cleaned title', () => {

@@ -1,0 +1,14 @@
+appId: com.ChristopherW.acchmns
+name: Failed hymnal verification delete
+tags:
+  - bug
+  - not-automatable
+---
+# The failure alert's OK button deletes the installed hymnal. Forcing a bad
+# checksum to reach that alert would destroy the seeded books, so this flow
+# only opens Add Hymnal and stops before any download or delete.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Settings"
+- tapOn: "Add Hymnal"
+- assertVisible: "Add Hymnal"
+- takeScreenshot: add-hymnal

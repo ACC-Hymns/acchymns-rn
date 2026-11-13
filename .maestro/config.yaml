@@ -1,0 +1,11 @@
+# Maestro workspace for the Hymnal iOS simulator.
+# Run the assertions with:
+#   maestro test --udid=<iphone-17> --include-tags=automatable .maestro/bugs
+# Flows tagged not-automatable open the nearest screen and stop before any
+# step that would delete a hymnal, publish to a sign, or depend on web.
+flows:
+  - bugs/*
+excludeTags:
+  - not-automatable
+executionOrder:
+  continueOnFailure: true

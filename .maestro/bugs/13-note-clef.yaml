@@ -1,0 +1,27 @@
+appId: com.ChristopherW.acchmns
+name: Note clef uses first pitch
+tags:
+  - bug
+  - not-automatable
+---
+# getClef and playNote use indexOf on the pitch string. The sheet does not
+# expose which voice a repeated pitch was assigned to, so a screenshot of the
+# notes sheet is as far as the UI check can go.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Search"
+- tapOn:
+    point: "40%,20%"
+- inputText: "Bless His Holy Name"
+- extendedWaitUntil:
+    visible: ".*Bless His Holy Name.*"
+    timeout: 30000
+- tapOn:
+    point: "50%,36%"
+- extendedWaitUntil:
+    visible: "music.quarternote.3"
+    timeout: 15000
+- tapOn: "music.quarternote.3"
+- extendedWaitUntil:
+    visible: "Notes"
+    timeout: 10000
+- takeScreenshot: notes-sheet

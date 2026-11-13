@@ -1,0 +1,18 @@
+appId: com.ChristopherW.acchmns
+name: Theme invert control
+tags:
+  - automatable
+  - bug
+---
+# Invert Notation Colors is rendered only while the resolved theme is dark.
+# In light mode the row should be absent. Opening the screen also runs the
+# mount effect that writes the theme override; that write is not visible here.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Settings"
+- tapOn: ".*Preferences.*"
+- tapOn: "Theme,.*"
+- assertVisible: ".*System Default.*"
+- assertVisible: ".*Light Mode.*"
+- assertVisible: ".*Dark Mode.*"
+- assertNotVisible: ".*Invert Notation Colors.*"
+- takeScreenshot: theme

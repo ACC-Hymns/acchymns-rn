@@ -10,10 +10,14 @@ export function stripSearchText(text: string | null | undefined): string {
 
     return text
         .replace(SEARCH_PUNCTUATION, '')
-        .replace(/s{2,}/g, ' ')
         .toLowerCase()
         .normalize('NFD')
         .replace(/\p{Diacritic}/gu, '');
+}
+
+function songNumbersMatch(songNumber: string, query: string): boolean {
+    const withoutLeadingZeros = (value: string) => value.replace(/^0+/, '') || '0';
+    return withoutLeadingZeros(songNumber) === withoutLeadingZeros(query);
 }
 
 export function cleanTitleForSort(title: string): string {
@@ -62,7 +66,7 @@ export function songMatchesQuery(song: SongSearchInfo, rawQuery: string): boolea
     return Boolean(
         song.stripped_title?.includes(query)
         || song.stripped_first_line?.includes(query)
-        || song.number == query,
+        || songNumbersMatch(song.number, query),
     );
 }
 

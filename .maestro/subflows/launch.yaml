@@ -1,0 +1,38 @@
+appId: com.ChristopherW.acchmns
+---
+- launchApp:
+    stopApp: true
+# Expo's dev menu opens on launch and covers the app. Close it before looking for tabs.
+- extendedWaitUntil:
+    visible: "Home|Close|A Fresh New Hymnal"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - tapOn: "Close"
+- runFlow:
+    when:
+      visible: "A Fresh New Hymnal"
+    commands:
+      - tapOn: "Skip"
+- runFlow:
+    when:
+      visible: "ABC"
+    commands:
+      - tapOn: "ABC"
+# A cold start can restore a pushed screen. Tapping the selected Home tab pops to the book list.
+- tapOn: "Home"
+- tapOn: "Home"
+- repeat:
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            visible: ".*1 - 99.*"
+          commands:
+            - tapOn:
+                point: "9%,10%"
+- extendedWaitUntil:
+    visible: "Camp Book"
+    timeout: 15000

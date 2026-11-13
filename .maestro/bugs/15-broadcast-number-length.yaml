@@ -1,0 +1,33 @@
+appId: com.ChristopherW.acchmns
+name: Broadcast alternate number length
+tags:
+  - automatable
+  - bug
+---
+# The song field is maxLength 3. Typing 1000 must not leave 1000 in the field.
+# This does not tap Send or Clear Screen, and it does not exercise the
+# embedded PIN or cloud credentials.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Settings"
+- tapOn: "Broadcast"
+- runFlow:
+    when:
+      visible: "Please enter 4-digit PIN"
+    commands:
+      - tapOn:
+          text: "^1$"
+      - tapOn:
+          text: "^6$"
+      - tapOn:
+          text: "^0$"
+      - tapOn:
+          text: "^0$"
+- extendedWaitUntil:
+    visible: ".*Set Song Number.*"
+    timeout: 25000
+- tapOn: ".*Set Song Number.*"
+# The number field has no accessibility label. This point is the # box.
+- tapOn:
+    point: "50%,28%"
+- inputText: "1000"
+- takeScreenshot: song-number-field
