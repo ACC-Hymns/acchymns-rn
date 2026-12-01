@@ -10,7 +10,8 @@ import StyledText from '@/components/StyledText';
 import { router, usePathname } from 'expo-router';
 import { isIOS26DesignEnabled } from '@/constants/iosDesign';
 import { useTabBarMediaTrack } from '@/hooks/useTabBarMediaTrack';
-import TrackPlayer, { MediaItem, useIsPlaying } from '@rntp/player';
+import { MediaItem } from '@rntp/player';
+import { togglePianoPlayback, usePianoPlayback } from '@/constants/trackPlayer';
 import { useAppFeatureFlag, isFeatureFlagEnabled } from '@/hooks/useAppFeatureFlag';
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { shouldShowFeatureIntro } from '@/hooks/useFeatureIntro';
@@ -255,7 +256,7 @@ export default function TabLayout() {
         [activePlacement, usesDualPlacement],
     );
 
-    const playing = useIsPlaying();
+    const { playing } = usePianoPlayback();
     const openBottomAccessoryTrack = useCallback(() => {
         const routeParams = parseMediaId(tabBarMediaTrack?.mediaId);
         if (!routeParams) return;
@@ -269,13 +270,11 @@ export default function TabLayout() {
             },
         });
     }, [tabBarMediaTrack?.mediaId]);
-    const toggleBottomAccessoryPlayback = useCallback(async () => {
-        if (playing) {
-            await TrackPlayer.pause();
-            return;
-        }
-        await TrackPlayer.play();
-    }, [playing]);
+    const toggleBottomAccessoryPlayback = useCallback(() => {
+        void togglePianoPlayback('tab-accessory').catch((error) => {
+            console.log('[playback] tab-accessory: play failed', error);
+        });
+    }, []);
 
     return (
         <BottomAccessoryLayoutContext.Provider value={bottomAccessoryLayoutContext}>

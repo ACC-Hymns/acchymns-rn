@@ -24,11 +24,11 @@ import Slider from '@react-native-community/slider';
 import * as Haptics from 'expo-haptics';
 import { AudioPlayer, createAudioPlayer } from 'expo-audio';
 import Ionicons from '@react-native-vector-icons/ionicons';
-import TrackPlayer, { useIsPlaying, useProgress } from '@rntp/player';
 import { isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import NoteButton from '@/components/NoteButton';
 import StyledText from '@/components/StyledText';
 import { getNoteMp3, Note, notePngs } from '@/constants/assets';
+import { ensurePlaybackAudio, logPlayback, seekPianoPlayback, togglePianoPlayback, usePianoPlayback } from '@/constants/trackPlayer';
 import { Colors } from '@/constants/Colors';
 import { isIOS26DesignEnabled } from '@/constants/iosDesign';
 import { useI18n } from '@/hooks/useI18n';
@@ -90,8 +90,8 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
         const [musicSheetOpen, setMusicSheetOpen] = useState(false);
         const audioPlayers = useRef<AudioPlayer[]>([]);
 
-        const progress = useProgress(hasPiano ? 0.25 : 1);
-        const isPianoPlaying = useIsPlaying();
+        const piano = usePianoPlayback();
+        const isPianoPlaying = piano.playing;
         const [pianoSeekOverride, setPianoSeekOverride] = useState<number | null>(null);
         const [trackedSongNotes, setTrackedSongNotes] = useState(songNotes);
         const pianoSeekReleaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -103,12 +103,12 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
             }
             setPianoSeekOverride(null);
         }
-        const pianoDuration = progress.duration > 0 ? progress.duration : 0;
+        const pianoDuration = piano.duration > 0 ? piano.duration : 0;
         const pianoPosition =
             pianoSeekOverride !== null
-            && Math.abs(progress.position - pianoSeekOverride) > 1
+            && Math.abs(piano.position - pianoSeekOverride) > 1
                 ? pianoSeekOverride
-                : progress.position;
+                : piano.position;
         const canSeekPiano = pianoDuration > 0;
 
         const musicSheetSnapPoints = useMemo(() => {
@@ -165,6 +165,12 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
             const players: AudioPlayer[] = [];
 
             (async () => {
+                try {
+                    await ensurePlaybackAudio();
+                } catch (error) {
+                    console.error('Playback audio setup failed:', error);
+                }
+                if (cancelled) return;
                 for (const note of songNotes) {
                     if (cancelled) return;
                     const assetId = getNoteMp3(note);
@@ -196,16 +202,48 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
             return 'bass';
         }
 
-        function playNote(note: string) {
+        async function playNote(note: string) {
             const id = songNotes.indexOf(note);
-            if (id < 0) return;
-            const player = audioPlayers.current[id];
-            if (!player) return;
+            logPlayback('note: pressed', { note, index: id, loadedPlayers: audioPlayers.current.length });
+            if (id < 0) {
+                logPlayback('note: pitch not in this hymn', { note });
+                return;
+            }
             try {
-                if (!player.isLoaded) return;
+                await ensurePlaybackAudio();
+            } catch (error) {
+                logPlayback('note: audio session failed', {
+                    note,
+                    message: error instanceof Error ? error.message : String(error),
+                });
+            }
+            const player = audioPlayers.current[id];
+            if (!player) {
+                logPlayback('note: player missing', { note, index: id });
+                return;
+            }
+            try {
+                logPlayback('note: player', {
+                    note,
+                    index: id,
+                    isLoaded: player.isLoaded,
+                    playing: player.playing,
+                    currentTime: player.currentTime,
+                    duration: player.duration,
+                });
+                if (!player.isLoaded) {
+                    logPlayback('note: not loaded, ignored', { note, index: id });
+                    return;
+                }
                 player.seekTo(0);
                 player.play();
-            } catch {
+                logPlayback('note: play() returned', { note, index: id, playing: player.playing });
+            } catch (error) {
+                logPlayback('note: play threw, recreating player', {
+                    note,
+                    index: id,
+                    message: error instanceof Error ? error.message : String(error),
+                });
                 player.release();
                 audioPlayers.current[id] = createAudioPlayer(getNoteMp3(note), NOTE_PLAYER_OPTIONS);
                 audioPlayers.current[id].play();
@@ -214,7 +252,7 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
 
         async function playAllNotes() {
             for (let index = 0; index < songNotes.length; index++) {
-                playNote(songNotes[index]);
+                await playNote(songNotes[index]);
                 await new Promise((resolve) => setTimeout(resolve, NOTE_PLAY_DELAY_MS));
             }
         }
@@ -293,17 +331,17 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                                 <View style={styles.pianoTab}>
                                     <TouchableOpacity
                                         style={{ marginTop: 8 }}
-                                        onPress={async () => {
-                                            const isPlaying = await TrackPlayer.isPlaying();
-                                            if (isPlaying) {
-                                                TrackPlayer.pause();
-                                            } else {
-                                                const currentPosition = TrackPlayer.getProgress();
-                                                if (currentPosition.position >= currentPosition.duration) {
-                                                    TrackPlayer.seekTo(0);
-                                                }
-                                                TrackPlayer.play();
-                                            }
+                                        onPress={() => {
+                                            logPlayback('sheet: play button pressed', {
+                                                selectedIndex,
+                                                hasPiano,
+                                                hookIsPlaying: isPianoPlaying,
+                                            });
+                                            void togglePianoPlayback('sheet').catch((error) => {
+                                                logPlayback('sheet: play button failed', {
+                                                    message: error instanceof Error ? error.message : String(error),
+                                                });
+                                            });
                                         }}
                                     >
                                         <Ionicons
@@ -327,7 +365,7 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                                             }}
                                             onSlidingComplete={(value: number) => {
                                                 setPianoSeekOverride(value);
-                                                TrackPlayer.seekTo(value);
+                                                void seekPianoPlayback(value);
                                                 if (pianoSeekReleaseTimeoutRef.current) {
                                                     clearTimeout(pianoSeekReleaseTimeoutRef.current);
                                                 }

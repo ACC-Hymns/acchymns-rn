@@ -14,7 +14,6 @@ import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } fr
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import Ionicons from '@react-native-vector-icons/ionicons';
-import TrackPlayer from '@rntp/player';
 import { useQuery } from '@tanstack/react-query';
 import { usePostHog } from 'posthog-react-native';
 
@@ -38,7 +37,7 @@ import {
     getEcampBannerBottomInset,
 } from '@/constants/ecampBanner';
 import { isIOS26DesignEnabled } from '@/constants/iosDesign';
-import { configureTrackPlayerCommands } from '@/constants/trackPlayer';
+import { createPianoMediaItem, loadPianoTrack, logPlayback, pianoMediaUrl } from '@/constants/trackPlayer';
 import { useBookData } from '@/hooks/useBookData';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useDisplaySongNavigation } from '@/hooks/useDisplaySongNavigation';
@@ -118,8 +117,7 @@ export default function DisplayScreen() {
     const pianoMp3Query = useQuery({
         queryKey: ['display-piano-mp3', params.id, params.number],
         queryFn: async () => {
-            const url = `https://acchymnsmedia.s3.us-east-2.amazonaws.com/${params.id}/${params.number}.mp3`;
-            const response = await fetch(url, { method: 'HEAD' });
+            const response = await fetch(pianoMediaUrl(params.id, params.number ?? ''), { method: 'HEAD' });
             return response.ok;
         },
         enabled: Boolean(params.id && params.number && !songsLoading),
@@ -308,26 +306,36 @@ export default function DisplayScreen() {
     useFocusEffect(
         useCallback(() => {
             if (songsLoading || !hasPiano || !songs || !book || !params.number) {
+                logPlayback('load: skipped', {
+                    bookId: params.id,
+                    songNumber: params.number ?? null,
+                    songsLoading,
+                    hasPiano,
+                    hasSongs: Boolean(songs),
+                    hasBook: Boolean(book),
+                });
+                return;
+            }
+            const song = songs[params.number];
+            if (!song) {
+                logPlayback('load: skipped, song missing', {
+                    bookId: params.id,
+                    songNumber: params.number,
+                });
                 return;
             }
 
-            const url = `https://acchymnsmedia.s3.us-east-2.amazonaws.com/${params.id}/${params.number}.mp3`;
-            const currentTrack = TrackPlayer.getActiveMediaItem();
-            if (currentTrack?.mediaId === `${params.id}:${params.number}`) {
-                configureTrackPlayerCommands();
-                return;
-            }
-
-            const trackData = {
-                mediaId: `${params.id}:${params.number}`,
-                url,
-                title: songs[params.number].title,
-                artist: book.name.medium,
-                artworkUrl: 'https://raw.githubusercontent.com/ACC-Hymns/acchymns-rn/refs/heads/main/assets/icons/ios-dark.png',
+            let cancelled = false;
+            const track = createPianoMediaItem(
+                params.id,
+                params.number,
+                song.title,
+                book.name.medium,
+            );
+            void loadPianoTrack(track, () => !cancelled);
+            return () => {
+                cancelled = true;
             };
-            TrackPlayer.preload(trackData);
-            TrackPlayer.setMediaItem(trackData);
-            configureTrackPlayerCommands();
         }, [book, hasPiano, params.id, params.number, songs, songsLoading]),
     );
 
