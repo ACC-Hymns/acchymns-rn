@@ -8,7 +8,6 @@ import React, {
     useState,
 } from 'react';
 import {
-    ActivityIndicator,
     Platform,
     StyleSheet,
     useWindowDimensions,
@@ -47,9 +46,10 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
         const { height: windowHeight } = useWindowDimensions();
         const [insetsOverride, setInsetsOverride] = useState<SheetMusicContentInsets | null>(null);
         const [prevContentInsets, setPrevContentInsets] = useState(contentInsets);
-        const [isLoaded, setIsLoaded] = useState(false);
+        const [pdfReady, setPdfReady] = useState(false);
         const [pdfUri, setPdfUri] = useState<string | undefined>();
         const pdfRef = useRef<PdfViewRef>(null);
+        const revealTokenRef = useRef(0);
         const prepareStartedAtRef = useRef(0);
         const renderStartedAtRef = useRef(0);
         const prepareMsRef = useRef(0);
@@ -80,7 +80,8 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
             const document = { fileUri, fileExtension, kind, mimeType, songId };
             songIdRef.current = songId;
             prepareStartedAtRef.current = started;
-            setIsLoaded(false);
+            revealTokenRef.current += 1;
+            setPdfReady(false);
             setPdfUri(undefined);
             onScrollPositionRef.current({ atTop: true });
             onZoomChangeRef.current({ isZoomedOut: true });
@@ -130,20 +131,33 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
             };
         }, [headerHeightRatio, insets.bottom, insets.top, windowHeight]);
 
+        // Header height is often 0 on the first frame. Revealing before it settles
+        // scales the page, then shifts it down when the real inset arrives.
+        const layoutSettled = !isIOS26DesignEnabled() || headerHeightRatio > 0;
+        const showSheet = pdfReady && layoutSettled;
+        const pageColor = Colors[theme].songBackground;
+
         const handleLoadComplete = useCallback(() => {
-            const renderMs = Date.now() - renderStartedAtRef.current;
-            const totalMs = Date.now() - prepareStartedAtRef.current;
-            console.log(
-                `[sheet-music] ${songIdRef.current} displayed in ${renderMs}ms (${totalMs}ms total, ${cacheLabelRef.current}, prepare ${prepareMsRef.current}ms)`,
-            );
-            setIsLoaded(true);
-            onScrollPositionRef.current({ atTop: true });
-            // expo-pdf does not expose zoom scale; default-fit is treated as zoomed out
-            // so iOS song-swipe gestures remain available.
-            onZoomChangeRef.current({ isZoomedOut: true });
-            // Native reload already pins to top; call again after padding settles.
+            const token = ++revealTokenRef.current;
+            const renderStartedAt = renderStartedAtRef.current;
+            const prepareStartedAt = prepareStartedAtRef.current;
+            // Let the fitted frame commit before the sheet is shown.
             requestAnimationFrame(() => {
-                void pdfRef.current?.scrollToTop(false);
+                requestAnimationFrame(() => {
+                    if (revealTokenRef.current !== token) {
+                        return;
+                    }
+                    const renderMs = Date.now() - renderStartedAt;
+                    const totalMs = Date.now() - prepareStartedAt;
+                    console.log(
+                        `[sheet-music] ${songIdRef.current} displayed in ${renderMs}ms (${totalMs}ms total, ${cacheLabelRef.current}, prepare ${prepareMsRef.current}ms)`,
+                    );
+                    setPdfReady(true);
+                    onScrollPositionRef.current({ atTop: true });
+                    // expo-pdf does not expose zoom scale; default-fit is treated as zoomed out
+                    // so iOS song-swipe gestures remain available.
+                    onZoomChangeRef.current({ isZoomedOut: true });
+                });
             });
         }, []);
 
@@ -153,7 +167,8 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
 
         const handleError = useCallback((event: { code: string; message: string }) => {
             console.error('Failed to load sheet music PDF', event.code, event.message);
-            setIsLoaded(false);
+            revealTokenRef.current += 1;
+            setPdfReady(false);
         }, []);
 
         const toggleHeader = useCallback(() => {
@@ -203,18 +218,16 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
 
         return (
             <GestureDetector gesture={composedGesture}>
-                <View style={[styles.container, style, { backgroundColor: Colors[theme].songBackground }]}>
-                    {!isLoaded ? (
-                        <View style={styles.loading} pointerEvents="none">
-                            <ActivityIndicator size="large" />
-                        </View>
-                    ) : null}
+                <View style={[styles.container, style, { backgroundColor: pageColor }]}>
                     {pdfUri ? (
                         <PdfView
                             ref={pdfRef}
                             style={[
                                 styles.pdf,
-                                { backgroundColor: Colors[theme].songBackground },
+                                {
+                                    backgroundColor: pageColor,
+                                    opacity: showSheet ? 1 : 0,
+                                },
                             ]}
                             uri={pdfUri}
                             fitMode="width"
@@ -227,6 +240,12 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
                             onError={handleError}
                         />
                     ) : null}
+                    {showSheet ? null : (
+                        <View
+                            pointerEvents="none"
+                            style={[styles.placeholder, { backgroundColor: pageColor }]}
+                        />
+                    )}
                 </View>
             </GestureDetector>
         );
@@ -240,14 +259,12 @@ const styles = StyleSheet.create({
     pdf: {
         flex: 1,
     },
-    loading: {
+    placeholder: {
         position: 'absolute',
         top: 0,
         right: 0,
         bottom: 0,
         left: 0,
-        justifyContent: 'center',
-        alignItems: 'center',
         zIndex: 1,
     },
 });
