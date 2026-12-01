@@ -45,7 +45,7 @@ export default function BroadcastOptionsScreen() {
                 ]
             });
         }
-    }, []);
+    }, [navigation, router, theme]);
 
     const i18n = useI18n();
     const showHymnSignSettings = isEcampHymnSignChurch(context?.broadcastingChurch);

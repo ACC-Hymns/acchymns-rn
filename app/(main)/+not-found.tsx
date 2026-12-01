@@ -3,14 +3,9 @@ import { StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { useRouter } from 'expo-router';
-import React, { useContext } from 'react';
-import { HymnalContext } from '@/constants/context';
 import { useI18n } from '@/hooks/useI18n';
 
 export default function NotFoundScreen() {
-  const context = useContext(HymnalContext);
-  const router = useRouter();
   const i18n = useI18n();
   return (
     <>

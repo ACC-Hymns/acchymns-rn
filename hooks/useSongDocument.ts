@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { BookSummary, SongList } from '@/constants/types';
 import { resolveSongDocument, SongDocumentSource } from '@/scripts/song-document';
 
@@ -17,36 +18,35 @@ export function useSongDocument({
     invertSheetMusic,
     theme,
 }: UseSongDocumentArgs) {
-    const [source, setSource] = useState<SongDocumentSource | undefined>();
-    const [songNotes, setSongNotes] = useState<string[]>([]);
-    const [loading, setLoading] = useState(false);
+    const bookShortId = book?.name.short;
+    const enabled = Boolean(book && songs && songId);
+
+    const {
+        data,
+        isLoading,
+        isFetching,
+        refetch,
+    } = useQuery({
+        queryKey: ['song-document', bookShortId, songId],
+        queryFn: () => resolveSongDocument(book!, songId!),
+        enabled,
+    });
 
     const shouldInvert = invertSheetMusic && theme === 'dark';
 
+    const notes = songs && songId && songs[songId]?.notes;
+    const songNotes = notes ? [...notes].reverse() : [];
+
+    const source: SongDocumentSource | undefined = enabled ? data : undefined;
+
+    const loading = enabled && !source && (isLoading || isFetching);
+
     const reload = useCallback(async () => {
-        if (!book || !songs || !songId || !songs[songId]) {
+        if (!enabled) {
             return;
         }
-
-        setLoading(true);
-        try {
-            const nextSource = await resolveSongDocument(book, songId);
-            setSource(nextSource);
-
-            const notes = songs[songId].notes;
-            setSongNotes(notes ? [...notes].reverse() : []);
-        } catch (e) {
-            console.error(e);
-            setSource(undefined);
-            setSongNotes([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [book, songId, songs]);
-
-    useEffect(() => {
-        void reload();
-    }, [reload]);
+        await refetch();
+    }, [enabled, refetch]);
 
     return {
         source,

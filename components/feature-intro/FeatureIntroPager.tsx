@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     Pressable,
     StyleSheet,
@@ -143,7 +143,6 @@ export function FeatureIntroPager({ slides, onComplete, onSkip }: FeatureIntroPa
     const { width } = useWindowDimensions();
     const slideCount = slides.length;
 
-    const targetPageRef = useRef(0);
     const [pageIndex, setPageIndex] = useState(0);
 
     const pageWidth = useSharedValue(width);
@@ -153,18 +152,17 @@ export function FeatureIntroPager({ slides, onComplete, onSkip }: FeatureIntroPa
 
     const springToPage = useCallback((index: number) => {
         const clamped = Math.max(0, Math.min(slideCount - 1, index));
-        targetPageRef.current = clamped;
         setPageIndex(clamped);
-        activePage.value = clamped;
+        activePage.set(clamped);
         cancelAnimation(translateX);
-        translateX.value = withSpring(-clamped * width, PAGE_SPRING);
+        translateX.set(withSpring(-clamped * width, PAGE_SPRING));
     }, [activePage, slideCount, translateX, width]);
 
     useEffect(() => {
-        pageWidth.value = width;
+        const page = activePage.get();
+        pageWidth.set(width);
         cancelAnimation(translateX);
-        activePage.value = targetPageRef.current;
-        translateX.value = withSpring(-targetPageRef.current * width, PAGE_SPRING);
+        translateX.set(withSpring(-page * width, PAGE_SPRING));
     }, [width, pageWidth, translateX, activePage]);
 
     const panGesture = useMemo(() => Gesture.Pan()
@@ -172,17 +170,17 @@ export function FeatureIntroPager({ slides, onComplete, onSkip }: FeatureIntroPa
         .failOffsetY([-16, 16])
         .onBegin(() => {
             cancelAnimation(translateX);
-            panStartX.value = translateX.value;
+            panStartX.set(translateX.get());
         })
         .onUpdate((event) => {
-            const minX = -(slideCount - 1) * pageWidth.value;
-            const next = panStartX.value + event.translationX;
-            translateX.value = Math.max(minX, Math.min(0, next));
-            activePage.value = -translateX.value / pageWidth.value;
+            const minX = -(slideCount - 1) * pageWidth.get();
+            const next = panStartX.get() + event.translationX;
+            translateX.set(Math.max(minX, Math.min(0, next)));
+            activePage.set(-translateX.get() / pageWidth.get());
         })
         .onEnd((event) => {
-            const projected = translateX.value + event.velocityX * 0.12;
-            const target = Math.round(-projected / pageWidth.value);
+            const projected = translateX.get() + event.velocityX * 0.12;
+            const target = Math.round(-projected / pageWidth.get());
             const clamped = Math.max(0, Math.min(slideCount - 1, target));
             runOnJS(springToPage)(clamped);
         }), [activePage, pageWidth, panStartX, slideCount, springToPage, translateX]);
@@ -194,12 +192,12 @@ export function FeatureIntroPager({ slides, onComplete, onSkip }: FeatureIntroPa
     const isLastPage = pageIndex >= slideCount - 1;
 
     const handlePrimaryAction = useCallback(() => {
-        if (targetPageRef.current >= slideCount - 1) {
+        if (pageIndex >= slideCount - 1) {
             onComplete();
             return;
         }
-        springToPage(targetPageRef.current + 1);
-    }, [onComplete, slideCount, springToPage]);
+        springToPage(pageIndex + 1);
+    }, [onComplete, pageIndex, slideCount, springToPage]);
 
     const renderSlideContent = useCallback((item: FeatureIntroSlideConfig) => {
         const title = i18n.t(item.titleKey);

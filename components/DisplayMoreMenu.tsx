@@ -22,7 +22,6 @@ export function DisplayMoreMenu({
     const theme = useColorScheme() ?? 'light';
     const {
         i18n,
-        isBookmarked,
         nativeMenuKey,
         menuInstanceId,
         toggleBookmark,

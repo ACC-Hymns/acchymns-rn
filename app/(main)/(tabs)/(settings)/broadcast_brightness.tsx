@@ -46,7 +46,7 @@ export default function BroadcastBrightnessScreen() {
                 ],
             });
         }
-    }, []);
+    }, [navigation, theme]);
 
     async function sendBrightness() {
         if (!canPublishBroadcast(context)) {

@@ -4,23 +4,22 @@ import { Colors } from '@/constants/Colors';
 import { HymnalContext } from '@/constants/context';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useRouter } from 'expo-router';
-import { useCallback, useContext, useEffect, useState, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated as RNAnimated, View, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import React from 'react';
 import { useI18n } from '@/hooks/useI18n';
 import StyledText from '@/components/StyledText';
 import type { SortableGridRenderItem } from 'react-native-sortables';
 import Sortable from 'react-native-sortables';
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import { Animated as RNAnimated } from 'react-native';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import HymnalUpdateBadge from '@/components/HymnalUpdateBadge';
 import { useAppFeatureFlag, isFeatureFlagEnabled } from '@/hooks/useAppFeatureFlag';
 import { useEcampBannerScrollContentInset } from '@/hooks/useEcampBannerScrollContentInset';
 import { reconcileHymnalOrder } from '@/scripts/hymnalSort';
-import { loadHymnalSortOrder, saveHymnalSortOrder } from '@/scripts/hymnalSortStorage';
+import { updateHymnalSortOrderCache, useHymnalSortOrder } from '@/hooks/useHymnalSortOrder';
+import { useQueryClient } from '@tanstack/react-query';
 
 export default function HomeScreen() {
 
@@ -37,96 +36,60 @@ export default function HomeScreen() {
     // if not, push the user to the hymnal importer
 
 
-    const [sortOrder, setSortOrder] = useState<string[]>([]);
-    const [isInitialLoad, setIsInitialLoad] = useState(true);
-    const [canPersistOrder, setCanPersistOrder] = useState(false);
+    const queryClient = useQueryClient();
+    const sortOrderQuery = useHymnalSortOrder();
+    const isInitialLoad = sortOrderQuery.isLoading;
     const bookKeys = useMemo(() => Object.keys(context?.BOOK_DATA ?? {}), [context?.BOOK_DATA]);
+    const displayedOrder = useMemo(
+        () => reconcileHymnalOrder(sortOrderQuery.data?.order ?? [], bookKeys),
+        [sortOrderQuery.data?.order, bookKeys],
+    );
+    const persistedInvalidRef = useRef(false);
 
     useEffect(() => {
-        if (!context?.BOOK_DATA || !isInitialLoad) {
-            return;
-        }
-
-        let cancelled = false;
-        const loadInitialData = async () => {
-            const { order, isValid } = await loadHymnalSortOrder();
-            if (cancelled) {
-                return;
-            }
-            setSortOrder(reconcileHymnalOrder(order, bookKeys));
-            setCanPersistOrder(isValid);
-            setIsInitialLoad(false);
-        };
-        loadInitialData();
-        return () => {
-            cancelled = true;
-        };
-    }, [context?.BOOK_DATA, isInitialLoad, bookKeys]);
-
-    // Update sortOrder when BOOK_DATA changes to remove deleted items
-    useEffect(() => {
-        if (!context?.BOOK_DATA || isInitialLoad) return;
-
-        const reconciledOrder = reconcileHymnalOrder(sortOrder, bookKeys);
         if (
-            reconciledOrder.length !== sortOrder.length ||
-            reconciledOrder.some((key, index) => key !== sortOrder[index])
+            persistedInvalidRef.current ||
+            !sortOrderQuery.data ||
+            sortOrderQuery.data.isValid ||
+            bookKeys.length === 0
         ) {
-            setSortOrder(reconciledOrder);
-            setCanPersistOrder(true);
-        }
-    }, [context?.BOOK_DATA, isInitialLoad, sortOrder, bookKeys]);
-
-    useEffect(() => {
-        if (isInitialLoad || !canPersistOrder) {
             return;
         }
+        persistedInvalidRef.current = true;
+        const reconciled = reconcileHymnalOrder(sortOrderQuery.data.order, bookKeys);
+        void updateHymnalSortOrderCache(queryClient, reconciled);
+    }, [sortOrderQuery.data, bookKeys, queryClient]);
 
-        if (sortOrder.length === 0 && bookKeys.length > 0) {
-            return;
-        }
-
-        const save = async () => {
-            await saveHymnalSortOrder(sortOrder)
-        }
-        save();
-    }, [sortOrder, isInitialLoad, canPersistOrder, bookKeys.length])
-
-
-    const HymnalItem: React.FC<{ item: string }> = ({ item }) => {
-
-        if (!context?.BOOK_DATA?.[item]) {
-            return null;
-        }
-
-        return (
-            <View style={{ marginBottom: 15 }}>
-                <GradientButton
-                    onPress={() => router.push(`/selection/${item}`)}
-                    key={item}
-                    title={context?.BOOK_DATA?.[item].name.medium || ""}
-                    primaryColor={context?.BOOK_DATA?.[item].primaryColor || ""}
-                    secondaryColor={context?.BOOK_DATA?.[item].secondaryColor || ""}
-                    coverImageUrl={hymnalCoverImagesEnabled ? getHymnalCoverUrl(item) : undefined}
-                />
-            </View>
-        )
-    };
 
     const renderItem = useCallback<SortableGridRenderItem<string>>(
-        ({ item }) => (
-            <HymnalItem item={item} />
-        ),
+        ({ item }) => {
+            if (!context?.BOOK_DATA?.[item]) {
+                return null;
+            }
+
+            return (
+                <View style={{ marginBottom: 15 }}>
+                    <GradientButton
+                        onPress={() => router.push(`/selection/${item}`)}
+                        key={item}
+                        title={context?.BOOK_DATA?.[item].name.medium || ""}
+                        primaryColor={context?.BOOK_DATA?.[item].primaryColor || ""}
+                        secondaryColor={context?.BOOK_DATA?.[item].secondaryColor || ""}
+                        coverImageUrl={hymnalCoverImagesEnabled ? getHymnalCoverUrl(item) : undefined}
+                    />
+                </View>
+            );
+        },
         [context?.BOOK_DATA, router, hymnalCoverImagesEnabled]
     );
 
     // Filter and memoize the data to only include items that exist in BOOK_DATA
     const gridData = useMemo(() => {
-        if (!context?.BOOK_DATA || sortOrder.length === 0) {
+        if (!context?.BOOK_DATA || displayedOrder.length === 0) {
             return [];
         }
-        return sortOrder.filter((key) => context?.BOOK_DATA[key]);
-    }, [sortOrder, context?.BOOK_DATA]);
+        return displayedOrder.filter((key) => context?.BOOK_DATA[key]);
+    }, [displayedOrder, context?.BOOK_DATA]);
 
     function haptic() {
         'worklet';
@@ -136,7 +99,7 @@ export default function HomeScreen() {
     const scrollableRef = useAnimatedRef<Animated.ScrollView>();
 
     // Loading skeleton animation
-    const skeletonOpacity = React.useRef(new RNAnimated.Value(0.3)).current;
+    const [skeletonOpacity] = useState(() => new RNAnimated.Value(0.3));
 
     React.useEffect(() => {
         if (isInitialLoad) {
@@ -157,7 +120,7 @@ export default function HomeScreen() {
             pulseAnimation.start();
             return () => pulseAnimation.stop();
         }
-    }, [isInitialLoad]);
+    }, [isInitialLoad, skeletonOpacity]);
 
 
     return (
@@ -204,8 +167,7 @@ export default function HomeScreen() {
                         onOrderChange={haptic}
                         onDragStart={haptic}
                         onDragEnd={({ data }) => {
-                            setSortOrder(data);
-                            setCanPersistOrder(true);
+                            void updateHymnalSortOrderCache(queryClient, data);
                         }}
                     />
                 )}

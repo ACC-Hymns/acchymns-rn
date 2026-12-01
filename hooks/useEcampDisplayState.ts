@@ -1,5 +1,13 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useState,
+    useSyncExternalStore,
+} from 'react';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 
 import { HymnalContext } from '@/constants/context';
 import { BookSummary, SongList } from '@/constants/types';
@@ -18,6 +26,7 @@ import {
     subscribeEcampDisplayState,
 } from '@/scripts/ecampDisplaySubscription';
 import { getSongData } from '@/scripts/hymnals';
+import { songDataQueryKey } from '@/scripts/songSearch';
 import { isEcampBannerRoute } from '@/constants/ecampBanner';
 import {
     dismissEcampBanner,
@@ -50,12 +59,38 @@ export function useEcampDisplayState() {
     const routeHidden = !isEcampBannerRoute(pathname);
     const bannerEnabled = context?.recommendedHymnBannerEnabled ?? true;
     const [display, setDisplay] = useState<EcampDisplayState | null>(null);
-    const [dismissedSongKey, setDismissedSongKey] = useState<string | null>(
-        getDismissedEcampSongKey(),
+
+    useSyncExternalStore(
+        (onStoreChange) => subscribeEcampBannerDismiss(() => onStoreChange()),
+        getDismissedEcampSongKey,
+        () => null,
     );
-    const [book, setBook] = useState<BookSummary | undefined>();
-    const [songs, setSongs] = useState<SongList | null>(null);
-    const [songNumber, setSongNumber] = useState<string | null>(null);
+
+    const book = useMemo((): BookSummary | undefined => {
+        if (!display) {
+            return undefined;
+        }
+
+        return findBookForDisplayRecord(display.bookMedium, context?.BOOK_DATA ?? {});
+    }, [context?.BOOK_DATA, display]);
+
+    const bookId = book?.name.short ?? '';
+
+    const songsQuery = useQuery({
+        queryKey: songDataQueryKey(bookId),
+        queryFn: () => getSongData(bookId),
+        enabled: Boolean(display && bookId),
+    });
+
+    const songs: SongList | null = display && songsQuery.data ? songsQuery.data : null;
+
+    const songNumber = useMemo(() => {
+        if (!display || !songsQuery.data) {
+            return null;
+        }
+
+        return findSongNumberInList(songsQuery.data, display.songNumber);
+    }, [display, songsQuery.data]);
 
     const displayKey = ecampDisplayStateKey(display);
     const songKey = ecampDisplaySongKey(display);
@@ -68,8 +103,6 @@ export function useEcampDisplayState() {
 
         dismissEcampBanner(display);
     }, [display]);
-
-    useEffect(() => subscribeEcampBannerDismiss(setDismissedSongKey), []);
 
     useEffect(() => {
         syncEcampBannerDismissForSongKey(songKey);
@@ -203,45 +236,6 @@ export function useEcampDisplayState() {
         logHook('registering state listener');
         return subscribeEcampDisplayState(handleDisplayUpdate);
     }, [bannerEnabled, handleDisplayUpdate]);
-
-    useEffect(() => {
-        if (!display) {
-            setBook(undefined);
-            setSongs(null);
-            setSongNumber(null);
-            return;
-        }
-
-        const matchedBook = findBookForDisplayRecord(display.bookMedium, context?.BOOK_DATA ?? {});
-        setBook(matchedBook);
-
-        if (!matchedBook) {
-            setSongs(null);
-            setSongNumber(null);
-            return;
-        }
-
-        let cancelled = false;
-
-        (async () => {
-            const songData = await getSongData(matchedBook.name.short);
-            if (cancelled || !songData) {
-                return;
-            }
-
-            const number = findSongNumberInList(songData, display.songNumber);
-            if (!number) {
-                return;
-            }
-
-            setSongs(songData);
-            setSongNumber(number);
-        })();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [context?.BOOK_DATA, displayKey]);
 
     return {
         display,

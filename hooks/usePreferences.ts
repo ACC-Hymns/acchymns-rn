@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, createContext } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, createContext } from 'react';
 import {
     clearPreferences,
     FeatureFlagOverrides,
@@ -12,6 +12,15 @@ import {
 export function usePreferences() {
     const [preferences, setPreferences] = useState<PreferencesState>(INITIAL_PREFERENCES);
     const [isLoaded, setIsLoaded] = useState(false);
+    const preferencesRef = useRef(preferences);
+
+    const persistPreferences = useCallback((next: PreferencesState) => {
+        preferencesRef.current = next;
+        setPreferences(next);
+        savePreferences(next).catch((error) =>
+            console.error('Error saving preferences:', error),
+        );
+    }, []);
 
     useEffect(() => {
         loadPreferences()
@@ -20,23 +29,14 @@ export function usePreferences() {
             .finally(() => setIsLoaded(true));
     }, []);
 
-    useEffect(() => {
-        if (!isLoaded) {
-            return;
-        }
-
-        savePreferences(preferences).catch((error) =>
-            console.error('Error saving preferences:', error),
-        );
-    }, [preferences, isLoaded]);
-
     const setPreference = useCallback(<K extends PreferenceKey>(key: K, value: PreferencesState[K]) => {
-        setPreferences((current) => ({ ...current, [key]: value }));
-    }, []);
+        persistPreferences({ ...preferencesRef.current, [key]: value });
+    }, [persistPreferences]);
 
     const resetPreferences = useCallback(async () => {
         try {
             await clearPreferences();
+            preferencesRef.current = INITIAL_PREFERENCES;
             setPreferences(INITIAL_PREFERENCES);
         } catch (error) {
             console.error('Error resetting preferences:', error);
@@ -100,20 +100,18 @@ export function usePreferences() {
         [setPreference],
     );
     const setFeatureFlagOverride = useCallback((flagKey: string, value: boolean | null) => {
-        setPreferences((current) => {
-            const nextOverrides: FeatureFlagOverrides = { ...(current.featureFlagOverrides ?? {}) };
-            if (value === null) {
-                delete nextOverrides[flagKey];
-            } else {
-                nextOverrides[flagKey] = value;
-            }
+        const nextOverrides: FeatureFlagOverrides = { ...(preferencesRef.current.featureFlagOverrides ?? {}) };
+        if (value === null) {
+            delete nextOverrides[flagKey];
+        } else {
+            nextOverrides[flagKey] = value;
+        }
 
-            return {
-                ...current,
-                featureFlagOverrides: Object.keys(nextOverrides).length > 0 ? nextOverrides : null,
-            };
+        persistPreferences({
+            ...preferencesRef.current,
+            featureFlagOverrides: Object.keys(nextOverrides).length > 0 ? nextOverrides : null,
         });
-    }, []);
+    }, [persistPreferences]);
     const clearFeatureFlagOverrides = useCallback(() => {
         setPreference('featureFlagOverrides', null);
     }, [setPreference]);

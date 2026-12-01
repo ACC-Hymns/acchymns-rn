@@ -1,12 +1,13 @@
 import { Colors } from '@/constants/Colors';
 import { HymnalContext } from '@/constants/context';
-import { Bookmark, SongSearchInfo } from '@/constants/types';
+import { SongSearchInfo } from '@/constants/types';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Text, StyleSheet, SafeAreaView, ScrollView, View, Platform, ActivityIndicator, TouchableOpacity, Dimensions, Button, Alert, TouchableWithoutFeedback, Keyboard, Pressable, TextInput } from 'react-native';
+import React, { useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ActivityIndicator, Alert, Keyboard, Platform, Pressable, StyleSheet, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
+import AndroidKeyboardAvoidingView from '@/components/AndroidKeyboardAvoidingView';
 import { SearchHistoryItem } from '@/components/SearchHistoryItem';
-import React from 'react';
 import { useI18n } from '@/hooks/useI18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import StyledText from '@/components/StyledText';
@@ -19,9 +20,9 @@ import { DiscoverFiltersBottomSheet } from '@/components/DiscoverFiltersBottomSh
 import { useSongSearchIndex } from '@/hooks/useSongSearchIndex';
 import { filterSongSearch, sortSongsByTitle } from '@/scripts/songSearch';
 import { hasBookmark, toggleBookmark } from '@/scripts/bookmarks';
-import { loadBookmarks, saveBookmarks } from '@/scripts/bookmarkStorage';
 import { addRecentSearch } from '@/scripts/recentSearches';
-import { loadRecentSearches, saveRecentSearches } from '@/scripts/recentSearchStorage';
+import { updateStoredBookmarks, useStoredBookmarks } from '@/hooks/useStoredBookmarks';
+import { recentSearchesQueryKey, updateRecentSearchesCache, useRecentSearches } from '@/hooks/useRecentSearches';
 
 interface SongItemWithMenuProps {
     item: SongSearchInfo;
@@ -89,17 +90,22 @@ export default function SearchScreen() {
     const [search, setSearch] = useState("");
     const context = useContext(HymnalContext);
     const songIndex = useSongSearchIndex(context?.BOOK_DATA);
-    const songList = songIndex.data ?? [];
+    const songList = useMemo(() => songIndex.data ?? [], [songIndex.data]);
     const loading = songIndex.isLoading;
-    const [isNavigating, setIsNavigating] = useState(false);
+    const [, setIsNavigating] = useState(false);
     const i18n = useI18n();
+    const queryClient = useQueryClient();
+    const recentSearchesQuery = useRecentSearches();
+    const searchHistory = recentSearchesQuery.data ?? [];
+    const bookmarksQuery = useStoredBookmarks();
+    const existingBookmarks = useMemo(() => bookmarksQuery.data ?? [], [bookmarksQuery.data]);
 
     const [selectedHymnals, setSelectedHymnals] = useState<string[]>([]);
 
     const hymnalsAvailable = useMemo(() => {
         if (!context?.BOOK_DATA) return [];
 
-        return Object.keys(context.BOOK_DATA).filter((hymnal) => context.BOOK_DATA[hymnal] != undefined);
+        return Object.keys(context.BOOK_DATA).filter((hymnal) => context.BOOK_DATA[hymnal] !== undefined);
     }, [context.BOOK_DATA]);
 
     const activeHymnals = selectedHymnals.filter((hymnal) =>
@@ -114,27 +120,11 @@ export default function SearchScreen() {
         }, [])
     );
 
-    const [searchHistory, setSearchHistory] = useState<string[]>([]);
-
-    useEffect(() => {
-        let active = true;
-        loadRecentSearches().then((searches) => {
-            if (active) {
-                setSearchHistory(searches);
-            }
-        });
-        return () => {
-            active = false;
-        };
-    }, []);
-
-    function addToSearchHistory(nextSearch: string) {
-        setSearchHistory((prevHistory) => {
-            const newHistory = addRecentSearch(prevHistory, nextSearch);
-            void saveRecentSearches(newHistory);
-            return newHistory;
-        });
-    }
+    const addToSearchHistory = useCallback((nextSearch: string) => {
+        const prevHistory = queryClient.getQueryData<string[]>(recentSearchesQueryKey) ?? [];
+        const newHistory = addRecentSearch(prevHistory, nextSearch);
+        void updateRecentSearchesCache(queryClient, newHistory);
+    }, [queryClient]);
 
     const scrollViewRef = useRef<FlatList>(null);
     const [scrollEnabled, setScrollEnabled] = useState(true);
@@ -143,28 +133,13 @@ export default function SearchScreen() {
         return sortSongsByTitle(filterSongSearch(songList, search, activeHymnals));
     }, [search, songList, activeHymnals]);
 
-    const [existingBookmarks, setExistingBookmarks] = useState<Bookmark[]>([]);
-    useEffect(() => {
-        let active = true;
-        loadBookmarks().then((bookmarks) => {
-            if (active) {
-                setExistingBookmarks(bookmarks);
-            }
-        });
-        return () => {
-            active = false;
-        };
-    }, []);
-
     const handleBookmarkToggle = useCallback(async (item: SongSearchInfo) => {
         const bookmark = {
             book: item.book.name.short,
             number: item.number ?? '',
         };
-        const updatedBookmarks = toggleBookmark(existingBookmarks, bookmark);
-        setExistingBookmarks(updatedBookmarks);
-        await saveBookmarks(updatedBookmarks);
-    }, [existingBookmarks]);
+        await updateStoredBookmarks(queryClient, (prev) => toggleBookmark(prev, bookmark));
+    }, [queryClient]);
 
     const [clearPressed, setClearPressed] = useState<boolean>(false);
 
@@ -217,6 +192,7 @@ export default function SearchScreen() {
                 <ActivityIndicator size="large" color={Colors[theme]['text']} />
             ) : (
                 <View style={{ flex: 1 }}>
+                    <AndroidKeyboardAvoidingView style={styles.screenContainer}>
                     <FlatList
                         ref={scrollViewRef}
                         scrollEnabled={scrollEnabled}
@@ -225,10 +201,11 @@ export default function SearchScreen() {
                         keyExtractor={keyExtractor}
                         contentInsetAdjustmentBehavior='always'
                         automaticallyAdjustContentInsets={true}
+                        automaticallyAdjustKeyboardInsets
                         keyboardShouldPersistTaps='always'
                         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
                         renderItem={renderItem}
-                        style={[styles.scrollView]}
+                        style={[styles.scrollView, { flex: 1 }]}
                         ListFooterComponent={() => <View style={{ height: 100 }} />}
                         ListHeaderComponent={
                             <>
@@ -318,8 +295,7 @@ export default function SearchScreen() {
                                                             {
                                                                 text: i18n.t('clearAll'),
                                                                 onPress: () => {
-                                                                    setSearchHistory([]);
-                                                                    void saveRecentSearches([]);
+                                                                    void updateRecentSearchesCache(queryClient, []);
                                                                 },
                                                                 style: 'destructive'
                                                             },
@@ -357,13 +333,10 @@ export default function SearchScreen() {
                                                             setScrollEnabled(true);
                                                         }}
                                                         onDelete={() => {
-                                                            setSearchHistory((prevHistory) => {
-                                                                const newHistory = [...prevHistory];
-                                                                newHistory.splice(newHistory.indexOf(item), 1);
-
-                                                                void saveRecentSearches(newHistory);
-                                                                return newHistory;
-                                                            });
+                                                            const prevHistory = queryClient.getQueryData<string[]>(recentSearchesQueryKey) ?? [];
+                                                            const newHistory = [...prevHistory];
+                                                            newHistory.splice(newHistory.indexOf(item), 1);
+                                                            void updateRecentSearchesCache(queryClient, newHistory);
                                                         }}
                                                         isLastItem={item === searchHistory[searchHistory.length - 1]}
                                                     />
@@ -376,6 +349,7 @@ export default function SearchScreen() {
                             </>
                         }
                     />
+                    </AndroidKeyboardAvoidingView>
 
                     <DiscoverFiltersBottomSheet
                         bottomSheetModalRef={bottomSheetModalRef}

@@ -13,9 +13,9 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import { isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import TrackPlayer from '@rntp/player';
+import { useQuery } from '@tanstack/react-query';
 import { usePostHog } from 'posthog-react-native';
 
 import { DisplayMoreMenu } from '@/components/DisplayMoreMenu';
@@ -48,22 +48,13 @@ import { useSongDocument } from '@/hooks/useSongDocument';
 import { useSongListData } from '@/hooks/useSongListData';
 import { useReportAPI } from '@/scripts/report';
 
-function isLandscapeOrientation(orientation: ScreenOrientation.Orientation) {
-    return orientation === ScreenOrientation.Orientation.LANDSCAPE_LEFT
-        || orientation === ScreenOrientation.Orientation.LANDSCAPE_RIGHT;
-}
-
 export default function DisplayScreen() {
     const params = useLocalSearchParams<{ id: string; number: string; openSheet?: string; openPiano?: string }>();
     const theme = (useColorScheme() ?? 'light') as 'light' | 'dark';
     const headerHeight = useHeaderHeight();
     const { height: windowHeight, width: windowWidth } = useWindowDimensions();
     const headerHeightRatio = headerHeight / windowHeight;
-    const ios26DesignEnabled = isIOS26DesignEnabled();
-    const isLiquidGlass = ios26DesignEnabled
-        && isLiquidGlassAvailable()
-        && isGlassEffectAPIAvailable();
-    const isIos26OrNewer = ios26DesignEnabled;
+    const isIos26OrNewer = isIOS26DesignEnabled();
     const visibleHeaderBarHeight = Platform.OS === 'android' ? 60 : 48;
 
     const context = useContext(HymnalContext);
@@ -100,15 +91,12 @@ export default function DisplayScreen() {
     const [isHeaderVisible, setIsHeaderVisible] = useState(true);
     const [isZoomedOut, setIsZoomedOut] = useState(true);
     const [showBackToTop, setShowBackToTop] = useState(false);
-    const [hasPiano, setHasPiano] = useState(false);
-    const [isHorizontal, setIsHorizontal] = useState(false);
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
     const musicSheetRef = useRef<DisplayMusicSheetHandle>(null);
     const viewerRef = useRef<SheetMusicViewerHandle>(null);
     const lastHandledOpenSheetTokenRef = useRef<string | null>(null);
-    const [pendingOpenSheetToken, setPendingOpenSheetToken] = useState<string | null>(null);
 
     const i18n = useI18n();
     const insets = useSafeAreaInsets();
@@ -116,7 +104,27 @@ export default function DisplayScreen() {
     const reportAPI = useReportAPI();
     const { display: ecampDisplay, hidden: ecampBannerHidden } = useEcampDisplayState();
     const ecampBannerVisible = Boolean(ecampDisplay) && !ecampBannerHidden;
-    const isLandscapeLayout = windowWidth > windowHeight;
+    const isHorizontal = windowWidth > windowHeight;
+    const isLandscapeLayout = isHorizontal;
+
+    const songIdentity = `${params.id}:${params.number ?? ''}`;
+    const [trackedSongIdentity, setTrackedSongIdentity] = useState(songIdentity);
+    if (trackedSongIdentity !== songIdentity) {
+        setTrackedSongIdentity(songIdentity);
+        setIsZoomedOut(true);
+        setShowBackToTop(false);
+    }
+
+    const pianoMp3Query = useQuery({
+        queryKey: ['display-piano-mp3', params.id, params.number],
+        queryFn: async () => {
+            const url = `https://acchymnsmedia.s3.us-east-2.amazonaws.com/${params.id}/${params.number}.mp3`;
+            const response = await fetch(url, { method: 'HEAD' });
+            return response.ok;
+        },
+        enabled: Boolean(params.id && params.number && !songsLoading),
+    });
+    const hasPiano = pianoMp3Query.data === true;
     const ecampBannerBottomInset = getEcampBannerBottomInset(insets, {
         isTabRoute: false,
         mediaAccessoryVisible: false,
@@ -138,7 +146,6 @@ export default function DisplayScreen() {
         && !!source;
 
     useLayoutEffect(() => {
-        setIsDisplayScreenFocused(navigation.isFocused());
         const onFocus = () => setIsDisplayScreenFocused(true);
         const onBlur = () => setIsDisplayScreenFocused(false);
         const subFocus = navigation.addListener('focus', onFocus);
@@ -248,26 +255,20 @@ export default function DisplayScreen() {
 
     useEffect(() => {
         const openSheetToken = typeof params.openSheet === 'string' ? params.openSheet : undefined;
+        if (!openSheetToken || !isDisplayFullyLoaded) return;
         const shouldOpenPiano = params.openPiano === '1';
-        if (!openSheetToken) return;
         if (shouldOpenPiano && !hasPiano) return;
         if (lastHandledOpenSheetTokenRef.current === openSheetToken) return;
-        setPendingOpenSheetToken(openSheetToken);
-    }, [hasPiano, params.openPiano, params.openSheet]);
-
-    useEffect(() => {
-        if (!pendingOpenSheetToken || !isDisplayFullyLoaded) return;
-        if (lastHandledOpenSheetTokenRef.current === pendingOpenSheetToken) return;
 
         let cancelled = false;
         const openSheetWhenReady = async () => {
-            const shouldOpenPiano = params.openPiano === '1' && hasPiano;
             await new Promise<void>((resolve) => {
                 requestIdleCallback(() => resolve());
             });
             if (cancelled) return;
 
-            setSelectedIndex(shouldOpenPiano ? 1 : 0);
+            lastHandledOpenSheetTokenRef.current = openSheetToken;
+            setSelectedIndex(shouldOpenPiano && hasPiano ? 1 : 0);
 
             for (let i = 0; i < 8; i++) {
                 if (cancelled) return;
@@ -277,42 +278,23 @@ export default function DisplayScreen() {
                 }
                 await new Promise((resolve) => setTimeout(resolve, 80));
             }
-
-            if (cancelled) return;
-            lastHandledOpenSheetTokenRef.current = pendingOpenSheetToken;
-            setPendingOpenSheetToken(null);
         };
 
         void openSheetWhenReady();
         return () => {
             cancelled = true;
         };
-    }, [hasPiano, isDisplayFullyLoaded, params.openPiano, pendingOpenSheetToken]);
+    }, [hasPiano, isDisplayFullyLoaded, params.openPiano, params.openSheet]);
 
     useFocusEffect(
         useCallback(() => {
             if (songsLoading) return;
 
-            ScreenOrientation.unlockAsync();
-            const updateIsHorizontal = async () => {
-                const orientation = await ScreenOrientation.getOrientationAsync();
-                setIsHorizontal(isLandscapeOrientation(orientation));
-            };
-
-            void updateIsHorizontal();
-            const subscription = ScreenOrientation.addOrientationChangeListener(() => {
-                void updateIsHorizontal();
-            });
+            void ScreenOrientation.unlockAsync();
 
             if (!context || !songs || !book || !params.number) {
-                return () => {
-                    ScreenOrientation.removeOrientationChangeListener(subscription);
-                };
+                return;
             }
-
-            setHasPiano(false);
-            setIsZoomedOut(true);
-            setShowBackToTop(false);
 
             posthog.capture('hymn_viewed', {
                 hymnal_id: params.id,
@@ -320,43 +302,33 @@ export default function DisplayScreen() {
                 song_id: params.number,
                 song_name: songs[params.number]?.title,
             });
-
-            (async () => {
-                const url = `https://acchymnsmedia.s3.us-east-2.amazonaws.com/${params.id}/${params.number}.mp3`;
-                try {
-                    const response = await fetch(url, { method: 'HEAD' });
-                    if (!response.ok) {
-                        setHasPiano(false);
-                        return;
-                    }
-                    setHasPiano(true);
-
-                    const currentTrack = TrackPlayer.getActiveMediaItem();
-                    if (currentTrack?.mediaId === `${params.id}:${params.number}`) {
-                        configureTrackPlayerCommands();
-                        return;
-                    }
-
-                    const trackData = {
-                        mediaId: `${params.id}:${params.number}`,
-                        url,
-                        title: songs[params.number].title,
-                        artist: book.name.medium,
-                        artworkUrl: 'https://raw.githubusercontent.com/ACC-Hymns/acchymns-rn/refs/heads/main/assets/icons/ios-dark.png',
-                    };
-                    TrackPlayer.preload(trackData);
-                    TrackPlayer.setMediaItem(trackData);
-                    configureTrackPlayerCommands();
-                } catch {
-                    console.error('Error fetching piano mp3');
-                    setHasPiano(false);
-                }
-            })();
-
-            return () => {
-                ScreenOrientation.removeOrientationChangeListener(subscription);
-            };
         }, [book, context, params.id, params.number, posthog, songs, songsLoading]),
+    );
+
+    useFocusEffect(
+        useCallback(() => {
+            if (songsLoading || !hasPiano || !songs || !book || !params.number) {
+                return;
+            }
+
+            const url = `https://acchymnsmedia.s3.us-east-2.amazonaws.com/${params.id}/${params.number}.mp3`;
+            const currentTrack = TrackPlayer.getActiveMediaItem();
+            if (currentTrack?.mediaId === `${params.id}:${params.number}`) {
+                configureTrackPlayerCommands();
+                return;
+            }
+
+            const trackData = {
+                mediaId: `${params.id}:${params.number}`,
+                url,
+                title: songs[params.number].title,
+                artist: book.name.medium,
+                artworkUrl: 'https://raw.githubusercontent.com/ACC-Hymns/acchymns-rn/refs/heads/main/assets/icons/ios-dark.png',
+            };
+            TrackPlayer.preload(trackData);
+            TrackPlayer.setMediaItem(trackData);
+            configureTrackPlayerCommands();
+        }, [book, hasPiano, params.id, params.number, songs, songsLoading]),
     );
 
     useEffect(() => {
@@ -389,10 +361,10 @@ export default function DisplayScreen() {
     );
 
     useEffect(() => {
-        fauxHeaderOpacity.value = withTiming(
+        fauxHeaderOpacity.set(withTiming(
             shouldShowFauxHeader && isHeaderVisible ? 1 : 0,
             { duration: 140, easing: Easing.linear },
-        );
+        ));
     }, [fauxHeaderOpacity, isHeaderVisible, shouldShowFauxHeader]);
 
     const fauxHeaderAnimatedStyle = useAnimatedStyle(() => ({
@@ -489,7 +461,7 @@ export default function DisplayScreen() {
                 visible={!!source && showBackToTop}
                 theme={theme}
                 bottom={backToTopBottom}
-                isLiquidGlass={isLiquidGlass}
+                isIOS={Platform.OS === 'ios'}
                 onPress={handleScrollToTop}
             />
         </View>

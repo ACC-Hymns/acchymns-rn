@@ -49,9 +49,7 @@ function useBottomAccessoryRemountOnResize(enabled: boolean) {
     const skipInitialResizeRef = useRef(true);
 
     useEffect(() => {
-
         if (!enabled) {
-            setMounted(true);
             return;
         }
 
@@ -79,7 +77,7 @@ function useBottomAccessoryRemountOnResize(enabled: boolean) {
         };
     }, [enabled, width, height]);
 
-    return { mounted, mountKey };
+    return { mounted: enabled ? mounted : true, mountKey };
 }
 
 function RegularAccessoryPlayer({
@@ -203,7 +201,6 @@ export default function TabLayout() {
 
     const context = useContext(HymnalContext);
     const theme = useColorScheme() ?? 'light';
-    const effectiveTheme: 'light' | 'dark' = useColorScheme() === 'dark' ? 'dark' : 'light';
     const pathname = usePathname();
     const isDiscoverRoute = pathname === '/discover';
     const ios26DesignEnabled = isIOS26DesignEnabled();
@@ -243,8 +240,10 @@ export default function TabLayout() {
         : null;
     const [regularAccessoryHeight, setRegularAccessoryHeight] = useState<number | null>(null);
     const usesDualPlacement = Platform.OS === 'ios';
+    const measuredHeight =
+        bottomAccessoryMounted && usesDualPlacement ? regularAccessoryHeight : null;
     const activePlacement: 'regular' | 'inline' =
-        !usesDualPlacement || regularAccessoryHeight === null || regularAccessoryHeight >= REGULAR_COLLAPSED_HEIGHT
+        !usesDualPlacement || measuredHeight === null || measuredHeight >= REGULAR_COLLAPSED_HEIGHT
             ? 'regular'
             : 'inline';
     const bottomAccessoryLayoutContext = useMemo(
@@ -277,12 +276,6 @@ export default function TabLayout() {
         }
         await TrackPlayer.play();
     }, [playing]);
-
-    useEffect(() => {
-        if (!bottomAccessoryMounted || !usesDualPlacement) {
-            setRegularAccessoryHeight(null);
-        }
-    }, [bottomAccessoryMounted, usesDualPlacement]);
 
     return (
         <BottomAccessoryLayoutContext.Provider value={bottomAccessoryLayoutContext}>

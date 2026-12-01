@@ -1,18 +1,14 @@
-import { HymnalMoreMenu } from "@/components/HymnalMoreMenu";
 import { Colors } from "@/constants/Colors";
-import { HymnalContext } from "@/constants/context";
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
+import { useI18n } from "@/hooks/useI18n";
+import { useColorScheme } from "@/hooks/useColorScheme";
 
 export const unstable_settings = {
     anchor: 'index',
 };
-import { useI18n } from "@/hooks/useI18n";
-import { useContext } from "react";
-import { useColorScheme } from "@/hooks/useColorScheme";
 
 export default function HomeLayout() {
     const theme = useColorScheme() ?? 'light';
-    const context = useContext(HymnalContext);
     const i18n = useI18n();
     return (
             <Stack screenOptions={{ headerShown: false, headerTitleAlign: 'center' }}>

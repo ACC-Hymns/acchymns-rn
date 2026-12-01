@@ -1,4 +1,4 @@
-import { Alert, Platform, useColorScheme } from 'react-native'
+import { Alert, useColorScheme } from 'react-native'
 import * as DropdownMenu from 'zeego/dropdown-menu'
 import { Colors } from '@/constants/Colors';
 import React, { useContext } from 'react';
@@ -7,8 +7,6 @@ import { BookSummary, SortMode } from '@/constants/types';
 import { router } from 'expo-router';
 import { HeaderButton } from './HeaderButton';
 import { useI18n } from '@/hooks/useI18n';
-import * as SwiftUI from '@expo/ui/swift-ui';
-import { RNHostView } from '@expo/ui/swift-ui';
 import Ionicons from '@react-native-vector-icons/ionicons';
 
 interface HymnalMoreMenuProps {

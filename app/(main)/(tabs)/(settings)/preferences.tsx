@@ -1,8 +1,7 @@
 import { Colors } from '@/constants/Colors';
-import { Text, StyleSheet, SafeAreaView, ScrollView, View, TouchableHighlight, Switch, Platform } from 'react-native';
-import { TouchableOpacity } from 'react-native';
-import { useRouter, useFocusEffect, useNavigation } from 'expo-router';
-import React, { useContext, useCallback, useEffect, useLayoutEffect } from 'react';
+import { StyleSheet, ScrollView, View, TouchableHighlight, Switch, Platform } from 'react-native';
+import { useRouter, useNavigation } from 'expo-router';
+import React, { useContext, useLayoutEffect } from 'react';
 import { SettingsDivider as Divider } from '@/components/SettingsDivider';
 import { HymnalContext } from '@/constants/context';
 import { getLanguageName } from '@/constants/localization';
@@ -47,7 +46,7 @@ export default function PreferencesScreen() {
                 ]
             });
         }
-    }, []);
+    }, [navigation, router, theme]);
 
     return (
         <>

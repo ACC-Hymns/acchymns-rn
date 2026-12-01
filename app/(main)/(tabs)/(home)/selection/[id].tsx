@@ -1,17 +1,14 @@
-import React, { use, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, FlatList, Dimensions, Button, TouchableHighlight, Alert, Platform } from 'react-native';
+import React, { useCallback, useContext, useLayoutEffect, useState } from 'react';
+import { View, TouchableOpacity, FlatList, Dimensions, Platform, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { HymnalContext } from '@/constants/context';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { BookIndex, BookSummary, SongList, SortMode } from '@/constants/types';
-import { getBookIndex, getSongData } from '@/scripts/hymnals';
-import { Gesture, GestureHandlerRootView, Pressable, ScrollView } from 'react-native-gesture-handler';
+import { SortMode } from '@/constants/types';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Colors } from '@/constants/Colors';
 import { HymnalMoreMenu } from '@/components/HymnalMoreMenu';
 import StyledText from '@/components/StyledText';
 import { useSongListData } from '@/hooks/useSongListData';
 import { useBookData } from '@/hooks/useBookData';
-import { useI18n } from '@/hooks/useI18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { getKeypadColumns, getKeypadGridWidth } from '@/scripts/keypadGrid';
@@ -36,22 +33,21 @@ export default function SelectionScreen() {
 
     // get book data from context
     const context = useContext(HymnalContext);
-    const i18n = useI18n();
     const listBottomInset = useEcampBannerScrollContentInset(140);
 
     const book = useBookData(id as string, context);
-    const { songs, topicalIndex, loading, error } = useSongListData(book);
+    const { songs, topicalIndex } = useSongListData(book);
 
     const [sortMode, setSortMode] = useState<SortMode>(SortMode.NUMERICAL);
     const [isNavigating, setIsNavigating] = useState(false);
     const navigation = useNavigation();
 
-    function handleSortModeChange(mode: SortMode) {
+    const handleSortModeChange = useCallback((mode: SortMode) => {
         setSortMode(mode);
         navigation.setOptions({
             headerShadowVisible: false,
         });
-    }
+    }, [navigation]);
 
     useLayoutEffect(() => {
         if (!book) return;
@@ -77,7 +73,7 @@ export default function SelectionScreen() {
             )
         });
 
-    }, [book, id, navigation, context?.languageOverride, theme, sortMode]);
+    }, [book, id, navigation, context?.languageOverride, theme, sortMode, handleSortModeChange]);
 
     const [openDropdowns, setOpenDropdowns] = useState<{ [key: string]: boolean }>({});
 
@@ -88,22 +84,13 @@ export default function SelectionScreen() {
         }));
     };
 
-    const [numColumns, setNumColumns] = useState(() =>
-        getSongNumberColumns(Dimensions.get('window').width)
-    );
+    const { width } = useWindowDimensions();
+    const numColumns = getSongNumberColumns(width);
     const songNumberGridWidth = getKeypadGridWidth(
         numColumns,
         SONG_NUMBER_ITEM_SIZE,
         SONG_NUMBER_ITEM_MARGIN,
     );
-
-    useEffect(() => {
-        const subscription = Dimensions.addEventListener('change', ({ window }: { window: { width: number } }) => {
-            setNumColumns(getSongNumberColumns(window.width));
-        });
-
-        return () => subscription?.remove();
-    }, []);
 
     return (
         <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors[theme].background }}>
@@ -181,7 +168,7 @@ export default function SelectionScreen() {
                                     renderItem={({ item: rangeStart, index }) => {
                                         // Find the highest song number in this range
                                         const maxInRange = Math.min(
-                                            (index == 0 ? rangeStart + 98 : rangeStart + 99),
+                                            (index === 0 ? rangeStart + 98 : rangeStart + 99),
                                             Math.max(...Object.keys(songs)
                                                 .map(num => parseInt(num))
                                                 .filter(num => num >= rangeStart && num <= rangeStart + 99)

@@ -2,13 +2,12 @@ import { Reading } from '@/constants/bible';
 import {
     formatScriptureSelection,
     getScriptureReference,
-    ScriptureSelection,
     selectionToReading,
     setScriptureReference,
     subscribeScriptureReferences,
 } from '@/constants/scripturePicker';
 import { openScripturePicker } from '@/constants/scripturePickerNavigation';
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import StyledText from './StyledText';
@@ -26,15 +25,12 @@ interface ScripturePickerProps {
 export default function ScripturePicker({ pickerIndex, send }: ScripturePickerProps) {
     const theme = useColorScheme() ?? 'light';
     const styles = makeScripturePickerStyles(theme);
-    const [selection, setSelection] = useState<ScriptureSelection | null>(
-        () => getScriptureReference(pickerIndex),
+    const selection = useSyncExternalStore(
+        (onStoreChange) => subscribeScriptureReferences(() => onStoreChange()),
+        () => getScriptureReference(pickerIndex) ?? null,
+        () => null,
     );
     const i18n = useI18n();
-    useEffect(() => {
-        return subscribeScriptureReferences((references) => {
-            setSelection(references[pickerIndex] ?? null);
-        });
-    }, [pickerIndex]);
 
     return (
         <View style={styles.triggerContainer}>

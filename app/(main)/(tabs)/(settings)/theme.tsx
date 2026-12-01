@@ -1,8 +1,7 @@
 import { Colors, supportedThemes } from '@/constants/Colors';
-import { Text, StyleSheet, SafeAreaView, ScrollView, View, TouchableHighlight, Switch, Platform } from 'react-native';
-import { TouchableOpacity } from 'react-native';
-import { router, useNavigation, useRouter } from 'expo-router';
-import React, { useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { StyleSheet, ScrollView, View, TouchableHighlight, Switch, Platform } from 'react-native';
+import { router, useNavigation } from 'expo-router';
+import React, { useContext, useLayoutEffect } from 'react';
 import { SettingsDivider as Divider } from '@/components/SettingsDivider';
 import { HymnalContext } from '@/constants/context';
 import { useI18n } from '@/hooks/useI18n';
@@ -36,27 +35,16 @@ export default function ThemeScreen() {
                 ]
             });
         }
-    }, []);
+    }, [navigation, theme]);
     const context = useContext(HymnalContext);
 
     const i18n = useI18n();
 
-    const [selectedTheme, setSelectedTheme] = useState<string>(context?.themeOverride ?? 'system');
-
-    useEffect(() => {
-        const t = context?.themeOverride;
-        if (t === 'system' || t === 'light' || t === 'dark') {
-            setSelectedTheme(t);
-        }
-    }, [context?.themeOverride]);
+    const selectedTheme = context?.themeOverride ?? 'system';
 
     const themeName = (theme: string) => {
         return theme === 'system' ? i18n.t('systemDefault') : theme === 'light' ? i18n.t('lightMode') : i18n.t('darkMode');
     }
-
-    useEffect(() => {
-        context?.setThemeOverride(selectedTheme);
-    }, [selectedTheme]);
 
     return (
         <>
@@ -69,7 +57,7 @@ export default function ThemeScreen() {
                         {supportedThemes.map((themeItem) => (
                             <React.Fragment key={themeItem}>
                                 <TouchableHighlight
-                                    onPress={() => setSelectedTheme(themeItem)}
+                                    onPress={() => context?.setThemeOverride(themeItem)}
                                     underlayColor={Colors[theme].divider}
                                 >
                                     <View style={styles.settingsItem}>

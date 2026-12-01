@@ -1,10 +1,8 @@
-import React, { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { StyleSheet, TouchableOpacity, Pressable, View, TouchableHighlight, Platform, useWindowDimensions } from 'react-native';
+import React, { useContext, useMemo, useState } from 'react';
+import { Platform, StyleSheet, TouchableHighlight, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
-import { Checkbox } from '@futurejj/react-native-checkbox';
 import Ionicons from '@react-native-vector-icons/ionicons/static'
 
-import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '@/constants/Colors';
 import { HymnalContext } from '@/constants/context';
 import { useI18n } from '@/hooks/useI18n';
@@ -74,11 +72,6 @@ export function DiscoverFiltersBottomSheet({
 
 
     const [queuedChanges, setQueuedChanges] = useState<string[]>(selectedHymnals);
-
-    // check if the queued changes are different from the selected hymnals
-    const hasChanges = useMemo(() => {
-        return queuedChanges.length !== selectedHymnals.length || queuedChanges.some((h) => !selectedHymnals.includes(h));
-    }, [queuedChanges, selectedHymnals]);
 
     const handleApplyChanges = () => {
         setSelectedHymnals(queuedChanges);

@@ -1,22 +1,26 @@
 import { PreferencesContext } from '@/hooks/usePreferences';
-import { useContext, useEffect, useState } from 'react';
-import { Appearance, useColorScheme as useSystemColorScheme } from 'react-native';
+import { useContext, useSyncExternalStore } from 'react';
+import { Appearance } from 'react-native';
+
+function subscribeToSystemColorScheme(callback: () => void) {
+  const subscription = Appearance.addChangeListener(() => {
+    callback();
+  });
+  return () => subscription.remove();
+}
 
 export function useColorScheme(): 'light' | 'dark' {
   const preferences = useContext(PreferencesContext);
-  const systemTheme = useSystemColorScheme();
   const override = preferences?.themeOverride;
-
-  const [hasHydrated, setHasHydrated] = useState(false);
-  useEffect(() => {
-    setHasHydrated(true);
-  }, []);
+  const systemColorScheme = useSyncExternalStore(
+    subscribeToSystemColorScheme,
+    () => Appearance.getColorScheme(),
+    () => null,
+  );
 
   if (override === 'light' || override === 'dark') {
     return override;
   }
 
-  const resolvedSystemTheme =
-    (hasHydrated ? systemTheme : null) ?? Appearance.getColorScheme();
-  return resolvedSystemTheme === 'dark' ? 'dark' : 'light';
+  return systemColorScheme === 'dark' ? 'dark' : 'light';
 }

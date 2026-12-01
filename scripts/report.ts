@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { DynamoDBClient, PutItemCommand, type PutItemCommandInput } from "@aws-sdk/client-dynamodb";
 import { fromCognitoIdentityPool } from "@aws-sdk/credential-provider-cognito-identity";
 import type { SongReference } from "@/constants/types";
 
 export function useReportAPI() {
   const client = useRef<DynamoDBClient | null>(null);
-  const [isReady, setIsReady] = useState(false);
+  const initPromise = useRef<Promise<DynamoDBClient> | null>(null);
 
-  useEffect(() => {
-    const setupClient = async () => {
-      try {
+  async function ensureClient(): Promise<DynamoDBClient | null> {
+    if (client.current) return client.current;
+    if (!initPromise.current) {
+      initPromise.current = (async () => {
         const newClient = new DynamoDBClient({
           region: "us-east-2",
           credentials: fromCognitoIdentityPool({
@@ -17,23 +18,25 @@ export function useReportAPI() {
             clientConfig: { region: "us-east-2" },
           }),
         });
-        client.current = newClient;
-
-        // Force credentials to resolve
         await newClient.config.credentials();
-
-        setIsReady(true);
-      } catch (err) {
+        client.current = newClient;
+        return newClient;
+      })().catch((err) => {
         console.error("Failed to initialize client:", err);
-      }
-    };
-
-    setupClient();
-  }, []);
+        initPromise.current = null;
+        throw err;
+      });
+    }
+    try {
+      return await initPromise.current;
+    } catch {
+      return null;
+    }
+  }
 
   async function report(song: SongReference, description: string) {
-    if (!client.current) {
-      console.warn("DynamoDB client not ready");
+    const readyClient = await ensureClient();
+    if (!readyClient) {
       return null;
     }
 
@@ -48,7 +51,7 @@ export function useReportAPI() {
 
     try {
       const command = new PutItemCommand(data);
-      const response = await client.current.send(command);
+      const response = await readyClient.send(command);
       return response;
     } catch (err) {
       console.error("Failed to send report:", err);
@@ -56,5 +59,5 @@ export function useReportAPI() {
     }
   }
 
-  return { isReady, report };
+  return { report };
 }

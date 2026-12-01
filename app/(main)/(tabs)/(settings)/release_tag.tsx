@@ -30,21 +30,28 @@ export default function ReleaseTagScreen() {
     const navigation = useNavigation();
     const queryClient = useQueryClient();
     const showReleaseTagSettings = isDeveloperSettingsEnabled(context?.developerMode);
+    const storedTag = context?.hymnalReleaseTag?.trim() || '';
 
-    const [selectedTag, setSelectedTag] = useState(GITHUB_LATEST_RELEASE);
-    const [customTag, setCustomTag] = useState('');
+    const [selectedTag, setSelectedTag] = useState(
+        () => storedTag || GITHUB_LATEST_RELEASE,
+    );
+    const [customTag, setCustomTag] = useState(() => storedTag);
+    const [prevStoredTag, setPrevStoredTag] = useState(storedTag);
+
+    if (storedTag !== prevStoredTag) {
+        const previousStored = prevStoredTag;
+        setPrevStoredTag(storedTag);
+        if (customTag === previousStored) {
+            setSelectedTag(storedTag || GITHUB_LATEST_RELEASE);
+            setCustomTag(storedTag);
+        }
+    }
 
     useEffect(() => {
         if (!showReleaseTagSettings) {
             router.replace('/(main)/(tabs)/(settings)/developer');
         }
     }, [showReleaseTagSettings]);
-
-    useEffect(() => {
-        const storedTag = context?.hymnalReleaseTag?.trim();
-        setSelectedTag(storedTag || GITHUB_LATEST_RELEASE);
-        setCustomTag(storedTag || '');
-    }, [context?.hymnalReleaseTag]);
 
     useLayoutEffect(() => {
         navigation.setOptions({

@@ -88,39 +88,39 @@ export function SheetMusicSwipeFrame({
             .onUpdate((event) => {
                 'worklet';
                 if (event.translationX > 0) {
-                    offset.value = Math.min(event.translationX, MAX_OFFSET);
+                    offset.set(Math.min(event.translationX, MAX_OFFSET));
                 } else {
-                    offset.value = Math.max(event.translationX, -MAX_OFFSET);
+                    offset.set(Math.max(event.translationX, -MAX_OFFSET));
                 }
-                const distance = Math.abs(offset.value);
+                const distance = Math.abs(offset.get());
                 if (distance > MAX_OFFSET / 2) {
-                    if (offset.value < 0) {
-                        if (!isSwipingLeft.value) {
+                    if (offset.get() < 0) {
+                        if (!isSwipingLeft.get()) {
                             haptic();
-                            isSwipingLeft.value = true;
+                            isSwipingLeft.set(true);
                         }
-                    } else if (!isSwipingRight.value) {
+                    } else if (!isSwipingRight.get()) {
                         haptic();
-                        isSwipingRight.value = true;
+                        isSwipingRight.set(true);
                     }
                 } else {
-                    if (isSwipingLeft.value || isSwipingRight.value) {
+                    if (isSwipingLeft.get() || isSwipingRight.get()) {
                         haptic();
                     }
-                    isSwipingLeft.value = false;
-                    isSwipingRight.value = false;
+                    isSwipingLeft.set(false);
+                    isSwipingRight.set(false);
                 }
             })
             .onEnd(() => {
                 'worklet';
-                if (Math.abs(offset.value) > MAX_OFFSET / 2) {
-                    if (offset.value > 0) {
+                if (Math.abs(offset.get()) > MAX_OFFSET / 2) {
+                    if (offset.get() > 0) {
                         scheduleOnRN(onSwipeToPrevious);
                     } else {
                         scheduleOnRN(onSwipeToNext);
                     }
                 }
-                offset.value = withSpring(0, { damping: 100, mass: 0.1 });
+                offset.set(withSpring(0, { damping: 100, mass: 0.1 }));
             });
     }, [isSwipingLeft, isSwipingRight, isZoomedOut, offset, onSwipeToNext, onSwipeToPrevious]);
 

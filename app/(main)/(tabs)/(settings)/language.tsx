@@ -1,8 +1,7 @@
 import { Colors } from '@/constants/Colors';
-import { Text, StyleSheet, SafeAreaView, ScrollView, View, TouchableHighlight, Platform } from 'react-native';
-import { TouchableOpacity } from 'react-native';
+import { StyleSheet, ScrollView, View, TouchableHighlight } from 'react-native';
 import { useNavigation, useRouter } from 'expo-router';
-import React, { useContext, useEffect, useLayoutEffect, useState } from 'react';
+import React, { useContext, useLayoutEffect } from 'react';
 import { SettingsDivider as Divider } from '@/components/SettingsDivider';
 import { getLocales } from 'expo-localization';
 import { supportedLanguages, getLanguageName } from '@/constants/localization';
@@ -22,7 +21,8 @@ export default function LanguageScreen() {
 
     const i18n = useI18n();
 
-    const [selectedLanguage, setSelectedLanguage] = useState<string>(context?.languageOverride ?? getLocales()[0]?.languageCode ?? 'en');
+    const displayedLanguage =
+        context?.languageOverride ?? getLocales()[0]?.languageCode ?? 'en';
 
     const navigation = useNavigation();
     useLayoutEffect(() => {
@@ -45,11 +45,7 @@ export default function LanguageScreen() {
                 ]
             });
         }
-    }, []);
-
-    useEffect(() => {
-        context?.setLanguageOverride(selectedLanguage);
-    }, [selectedLanguage]);
+    }, [navigation, router, theme]);
 
     return (
         <>
@@ -62,14 +58,14 @@ export default function LanguageScreen() {
                         {supportedLanguages.map((language) => (
                             <React.Fragment key={language}>
                                 <TouchableHighlight
-                                    onPress={() => setSelectedLanguage(language)}
+                                    onPress={() => context?.setLanguageOverride(language)}
                                     underlayColor={Colors[theme].divider}
                                 >
                                     <View style={styles.settingsItem}>
                                         <StyledText style={styles.settingsText}>
                                             {getLanguageName(language)}
                                         </StyledText>
-                                        {selectedLanguage === language && (
+                                        {displayedLanguage === language && (
                                             <Ionicons name="checkmark" size={18} color={Colors[theme].primary} />
                                         )}
                                     </View>

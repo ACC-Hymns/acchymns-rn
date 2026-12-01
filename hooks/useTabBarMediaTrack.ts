@@ -9,7 +9,6 @@ export function useTabBarMediaTrack(watch: boolean): MediaItem | null {
 
     const refreshTrack = useCallback(async () => {
         if (!watch) {
-            setTrack(null);
             return;
         }
         const next = await TrackPlayer.getActiveMediaItem();
@@ -23,7 +22,7 @@ export function useTabBarMediaTrack(watch: boolean): MediaItem | null {
             const index = TrackPlayer.getActiveMediaItemIndex();
             const queue = await TrackPlayer.getQueue();
             const snapshot = JSON.stringify({
-                playbackState: TrackPlayer.getPlaybackState(),
+                playbackState: playback,
                 activeIndex: index ?? null,
                 queueLen: queue?.length ?? 0,
                 mediaId: next?.mediaId ?? null,
@@ -54,26 +53,14 @@ export function useTabBarMediaTrack(watch: boolean): MediaItem | null {
             void refreshTrack();
         });
 
+        void Promise.resolve().then(() => {
+            void refreshTrack();
+        });
+
         return () => {
             playbackSub.remove();
             transitionSub.remove();
             queueSub.remove();
-        };
-    }, [watch, refreshTrack]);
-
-    useEffect(() => {
-        if (!watch) {
-            setTrack(null);
-            return;
-        }
-        let alive = true;
-        void refreshTrack();
-        const interval = setInterval(() => {
-            if (alive) void refreshTrack();
-        }, 2000);
-        return () => {
-            alive = false;
-            clearInterval(interval);
         };
     }, [watch, refreshTrack]);
 

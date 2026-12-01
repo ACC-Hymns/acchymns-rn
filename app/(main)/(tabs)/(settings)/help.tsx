@@ -1,12 +1,11 @@
 import { Colors } from '@/constants/Colors';
-import { Text, StyleSheet, SafeAreaView, ScrollView, View, TouchableHighlight, Linking, Alert, Platform } from 'react-native';
-import { TouchableOpacity } from 'react-native';
+import { StyleSheet, ScrollView, View, TouchableHighlight, Linking, Alert } from 'react-native';
 import { useNavigation, useRouter } from 'expo-router';
 import React, { useContext, useLayoutEffect } from 'react';
 import { SettingsDivider as Divider } from '@/components/SettingsDivider';
 import { HymnalContext } from '@/constants/context';
 import { clearCache, deleteAllHymnals, loadHymnals } from '@/scripts/hymnals';
-import PostHog, { usePostHog } from 'posthog-react-native';
+import { usePostHog } from 'posthog-react-native';
 import { useI18n } from '@/hooks/useI18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import StyledText from '@/components/StyledText';
@@ -43,14 +42,14 @@ export default function HelpScreen() {
                 ]
             });
         }
-    }, []);
+    }, [navigation, router, theme]);
 
     const i18n = useI18n();
     useLayoutEffect(() => {
         navigation.setOptions({
             title: i18n.t('help'),
         });
-    }, [navigation]);
+    }, [navigation, i18n]);
 
     const posthog = usePostHog()
     return (

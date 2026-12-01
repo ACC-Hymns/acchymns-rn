@@ -1,8 +1,9 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
-import { GlassView } from 'expo-glass-effect';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '@/constants/Colors';
+import { Button, Host } from '@expo/ui/swift-ui';
+import { buttonBorderShape, buttonStyle, controlSize, labelStyle } from '@expo/ui/swift-ui/modifiers';
 
 export const BACK_TO_TOP_BUTTON_SIZE = 48;
 export const BACK_TO_TOP_BUTTON_MARGIN_RIGHT = 20;
@@ -12,7 +13,7 @@ type DisplayBackToTopButtonProps = {
     visible: boolean;
     theme: 'light' | 'dark';
     bottom: number;
-    isLiquidGlass: boolean;
+    isIOS: boolean;
     onPress: () => void;
 };
 
@@ -20,25 +21,26 @@ export function DisplayBackToTopButton({
     visible,
     theme,
     bottom,
-    isLiquidGlass,
+    isIOS,
     onPress,
 }: DisplayBackToTopButtonProps) {
     if (!visible) return null;
 
-    if (isLiquidGlass) {
+    if (isIOS) {
         return (
-            <GlassView
-                style={[styles.container, { bottom }]}
-                isInteractive
-            >
-                <TouchableOpacity
-                    style={styles.button}
+            <Host style={[styles.container, { bottom }]}>
+                <Button
+                    label="Back to top"
+                    systemImage="chevron.up"
                     onPress={onPress}
-                    activeOpacity={0.9}
-                >
-                    <Ionicons name="chevron-up" size={22} color={Colors[theme].icon} />
-                </TouchableOpacity>
-            </GlassView>
+                    modifiers={[
+                        buttonStyle('glass'),
+                        buttonBorderShape('circle'),
+                        controlSize('large'),
+                        labelStyle('iconOnly'),
+                    ]}
+                />
+            </Host>
         );
     }
 

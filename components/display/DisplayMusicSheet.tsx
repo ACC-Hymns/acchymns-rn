@@ -19,7 +19,7 @@ import {
     BottomSheetModalProvider,
     BottomSheetView,
 } from '@expo/ui/community/bottom-sheet';
-import SegmentedControl from '@expo/ui/community/segmented-control';
+import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import Slider from '@react-native-community/slider';
 import * as Haptics from 'expo-haptics';
 import { AudioPlayer, createAudioPlayer } from 'expo-audio';
@@ -93,9 +93,22 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
         const progress = useProgress(hasPiano ? 0.25 : 1);
         const isPianoPlaying = useIsPlaying();
         const [pianoSeekOverride, setPianoSeekOverride] = useState<number | null>(null);
+        const [trackedSongNotes, setTrackedSongNotes] = useState(songNotes);
         const pianoSeekReleaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+        if (trackedSongNotes !== songNotes) {
+            setTrackedSongNotes(songNotes);
+            if (pianoSeekReleaseTimeoutRef.current) {
+                clearTimeout(pianoSeekReleaseTimeoutRef.current);
+                pianoSeekReleaseTimeoutRef.current = null;
+            }
+            setPianoSeekOverride(null);
+        }
         const pianoDuration = progress.duration > 0 ? progress.duration : 0;
-        const pianoPosition = pianoSeekOverride ?? progress.position;
+        const pianoPosition =
+            pianoSeekOverride !== null
+            && Math.abs(progress.position - pianoSeekOverride) > 1
+                ? pianoSeekOverride
+                : progress.position;
         const canSeekPiano = pianoDuration > 0;
 
         const musicSheetSnapPoints = useMemo(() => {
@@ -146,27 +159,6 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                 bottomSheetModalRef.current?.present();
             });
         }, [isAndroidLandscape, musicSheetOpen]);
-
-        const clearPianoSeekOverride = useCallback(() => {
-            if (pianoSeekReleaseTimeoutRef.current) {
-                clearTimeout(pianoSeekReleaseTimeoutRef.current);
-                pianoSeekReleaseTimeoutRef.current = null;
-            }
-            setPianoSeekOverride(null);
-        }, []);
-
-        useEffect(() => {
-            if (pianoSeekOverride === null) {
-                return;
-            }
-            if (Math.abs(progress.position - pianoSeekOverride) <= 1) {
-                clearPianoSeekOverride();
-            }
-        }, [clearPianoSeekOverride, pianoSeekOverride, progress.position]);
-
-        useEffect(() => {
-            clearPianoSeekOverride();
-        }, [songNotes, clearPianoSeekOverride]);
 
         useEffect(() => {
             let cancelled = false;

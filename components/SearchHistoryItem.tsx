@@ -1,6 +1,6 @@
 // default component
-import React, { useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, PanResponder, Pressable, Animated } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, TouchableOpacity, StyleSheet, PanResponder, Pressable, Animated } from 'react-native';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import * as Haptics from 'expo-haptics';
@@ -17,19 +17,14 @@ interface SearchHistoryItemProps {
     isLastItem?: boolean;
 }
 
-type HapticEvent = {
-    position: number;
-    time: number;
-}
-
 export function SearchHistoryItem({ item, onPress, onGestureStart, onGestureEnd, onDelete, isLastItem }: SearchHistoryItemProps) {
     const theme = useColorScheme() ?? 'light';
     const styles = makeStyles(theme as any);
-    const translateX = useRef(new Animated.Value(0)).current;
-    const isInDeleteRange = useRef(false);
-    const hapticTriggered = useRef(false);
+    const [translateX] = useState(() => new Animated.Value(0));
 
-    const panResponder = PanResponder.create({
+    const panResponder = useMemo(() => {
+        const gestureFlags = { isInDeleteRange: false, hapticTriggered: false };
+        return PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderMove: (_, gestureState) => {
@@ -37,19 +32,14 @@ export function SearchHistoryItem({ item, onPress, onGestureStart, onGestureEnd,
                 translateX.setValue(gestureState.dx);
                 onGestureStart();
 
+                gestureFlags.isInDeleteRange = gestureState.dx < -200;
 
-                // check if the gesture is in the delete range
-                isInDeleteRange.current = gestureState.dx < -200;
-
-                // trigger haptic feedback ONCE whenever the boolean above changes
-                if (isInDeleteRange.current && !hapticTriggered.current) {
+                if (gestureFlags.isInDeleteRange && !gestureFlags.hapticTriggered) {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    hapticTriggered.current = true;
-                } else if (!isInDeleteRange.current) {
-                    hapticTriggered.current = false;
+                    gestureFlags.hapticTriggered = true;
+                } else if (!gestureFlags.isInDeleteRange) {
+                    gestureFlags.hapticTriggered = false;
                 }
-                
-                
             }
         },
         onPanResponderRelease: (_, gestureState) => {
@@ -67,7 +57,7 @@ export function SearchHistoryItem({ item, onPress, onGestureStart, onGestureEnd,
                 }).start();
             }
 
-            if (isInDeleteRange.current) {
+            if (gestureFlags.isInDeleteRange) {
                 onDelete();
                 translateX.setValue(0);
             }
@@ -83,6 +73,7 @@ export function SearchHistoryItem({ item, onPress, onGestureStart, onGestureEnd,
             onGestureEnd();
         },
     });
+    }, [onDelete, onGestureEnd, onGestureStart, translateX]);
 
     return (
         <View
@@ -90,6 +81,7 @@ export function SearchHistoryItem({ item, onPress, onGestureStart, onGestureEnd,
                 borderBottomWidth: isLastItem ? 0 : 0.5,
                 borderBottomColor: Colors[theme]['border']}}>
                 <Animated.View
+                    {...panResponder.panHandlers}
                     style={{
                         flex: 1,
                         transform: [{ translateX: translateX }],

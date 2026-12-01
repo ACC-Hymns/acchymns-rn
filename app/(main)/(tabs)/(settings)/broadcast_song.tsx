@@ -1,18 +1,13 @@
 import { Colors } from '@/constants/Colors';
-import { Text, StyleSheet, View, TouchableHighlight, ListRenderItemInfo, TouchableWithoutFeedback, Keyboard, Alert } from 'react-native';
-import { TouchableOpacity } from 'react-native';
-import { router, useNavigation, useRouter } from 'expo-router';
-import React, { useContext, useEffect, useLayoutEffect, useState } from 'react';
-import Constants from 'expo-constants';
+import { Alert, Keyboard, ListRenderItemInfo, StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import { router, useNavigation } from 'expo-router';
+import React, { useContext, useLayoutEffect, useMemo, useState } from 'react';
 import { HymnalContext } from '@/constants/context';
 import { useI18n } from '@/hooks/useI18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import StyledText from '@/components/StyledText';
 import Ionicons from '@react-native-vector-icons/ionicons'
-import axios from 'axios';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { FlatList, Pressable, TextInput } from 'react-native-gesture-handler';
-import { BookSummary } from '@/constants/types';
 import { canPublishBroadcast, publishFromContext } from '@/scripts/broadcastPublish';
 import { createClearCommand, createSongCommand } from '@/scripts/displayCommand';
 import { findSongNumberInList } from '@/scripts/ecampDisplay';
@@ -20,7 +15,7 @@ import { getSongData } from '@/scripts/hymnals';
 import { isIOS26DesignDisabled } from '@/constants/iosDesign';
 import { getKeypadGridWidth } from '@/scripts/keypadGrid';
 import { reconcileHymnalOrder } from '@/scripts/hymnalSort';
-import { loadHymnalSortOrder } from '@/scripts/hymnalSortStorage';
+import { useHymnalSortOrder } from '@/hooks/useHymnalSortOrder';
 
 const BROADCAST_VERSE_COLUMNS = 4;
 const BROADCAST_VERSE_SIZE = 56;
@@ -56,44 +51,24 @@ export default function BroadcastOptionsScreen() {
                 ]
             });
         }
-    }, []);
+    }, [navigation, theme]);
     const context = useContext(HymnalContext);
 
     const i18n = useI18n();
 
-    const [bookData, setBookData] = useState<Record<string, BookSummary> | null>(null);
-
-    const [sortOrder, setSortOrder] = useState<string[]>([]);
-    const loadOrder = async () => {
-        try {
-            const { order } = await loadHymnalSortOrder();
-            const bookKeys = Object.keys(context?.BOOK_DATA ?? {});
-            setSortOrder(reconcileHymnalOrder(order, bookKeys));
-        } catch (error) {
-            console.error("Error loading sort order:", error);
-            setSortOrder(Object.keys(context?.BOOK_DATA ?? {}));
-        }
-    };
-
-    useEffect(() => {
-        if (!context)
-            return;
-
-        const loadInitialData = async () => {
-            await loadOrder();
-        };
-        loadInitialData();
-
-        const books = context.BOOK_DATA;
-        setBookData(books);
-    }, [context?.BOOK_DATA]);
+    const sortOrderQuery = useHymnalSortOrder();
+    const bookKeys = useMemo(() => Object.keys(context?.BOOK_DATA ?? {}), [context?.BOOK_DATA]);
+    const sortOrder = useMemo(
+        () => reconcileHymnalOrder(sortOrderQuery.data?.order ?? [], bookKeys),
+        [sortOrderQuery.data?.order, bookKeys],
+    );
 
     const [selectedHymnal, setSelectedHymnal] = useState<string>("");
     const [songInput, setSongInput] = useState<string>("");
     const [selectedVerses, setSelectedVerses] = useState<number[]>([]);
 
     async function broadcast_song_number() {
-        const book = bookData?.[selectedHymnal];
+        const book = context?.BOOK_DATA?.[selectedHymnal];
         if (!book || !canPublishBroadcast(context)) {
             return;
         }
@@ -125,14 +100,19 @@ export default function BroadcastOptionsScreen() {
         await publishFromContext(context, createClearCommand(true), i18n);
     }
 
-    const renderItem = ({ item }: ListRenderItemInfo<string>) => (
+    const renderItem = ({ item }: ListRenderItemInfo<string>) => {
+        const book = context?.BOOK_DATA?.[item];
+        if (!book) {
+            return null;
+        }
+        return (
         <TouchableOpacity
             style={{
-                backgroundColor: bookData![item].primaryColor,
+                backgroundColor: book.primaryColor,
                 padding: 15,
                 borderRadius: 15,
                 borderWidth: 3,
-                borderColor: selectedHymnal == item ? Colors[theme]['primary'] : 'rgba(0,0,0,0)',
+                borderColor: selectedHymnal === item ? Colors[theme]['primary'] : 'rgba(0,0,0,0)',
                 alignItems: 'center',
                 justifyContent: 'center'
             }}
@@ -146,10 +126,11 @@ export default function BroadcastOptionsScreen() {
                     fontSize: 16
                 }}
             >
-                {bookData![item].name.medium}
+                {book.name.medium}
             </StyledText>
         </TouchableOpacity>
-    )
+        );
+    }
     return (
         <>
             <View style={{ flex: 1, backgroundColor: Colors[theme]['background'] }}>
@@ -246,11 +227,11 @@ export default function BroadcastOptionsScreen() {
                                     }}
                                     onPress={() => {
                                         let verses = selectedVerses;
-                                        if (verses[0] == -2)
+                                        if (verses[0] === -2)
                                             verses = [];
 
                                         if (verses.includes(i + 1))
-                                            setSelectedVerses(verses.filter(x => x != i + 1));
+                                            setSelectedVerses(verses.filter(x => x !== i + 1));
                                         else
                                             setSelectedVerses([...verses, i + 1])
                                     }}

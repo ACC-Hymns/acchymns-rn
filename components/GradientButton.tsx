@@ -15,6 +15,32 @@ interface GradientButtonProps {
 
 const failedCoverUrls = new Set<string>();
 
+const GradientButtonCoverImage: React.FC<{ coverImageUrl: string }> = ({
+    coverImageUrl,
+}) => {
+    const [coverLoadFailed, setCoverLoadFailed] = React.useState(
+        failedCoverUrls.has(coverImageUrl),
+    );
+
+    if (coverLoadFailed) {
+        return null;
+    }
+
+    return (
+        <Image
+            source={coverImageUrl}
+            style={styles.coverImage}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={180}
+            onError={() => {
+                failedCoverUrls.add(coverImageUrl);
+                setCoverLoadFailed(true);
+            }}
+        />
+    );
+};
+
 const GradientButton: React.FC<GradientButtonProps> = ({
     title,
     onPress,
@@ -23,14 +49,6 @@ const GradientButton: React.FC<GradientButtonProps> = ({
     secondaryColor,
     coverImageUrl,
 }) => {
-    const [coverLoadFailed, setCoverLoadFailed] = React.useState(
-        coverImageUrl ? failedCoverUrls.has(coverImageUrl) : false,
-    );
-
-    React.useEffect(() => {
-        setCoverLoadFailed(coverImageUrl ? failedCoverUrls.has(coverImageUrl) : false);
-    }, [coverImageUrl]);
-
     return (
             <TouchableOpacity
                 onPress={() => {
@@ -46,17 +64,10 @@ const GradientButton: React.FC<GradientButtonProps> = ({
                     end={{ x: 1, y: 0 }}
                     style={styles.gradient}
                 >
-                    {!coverLoadFailed && coverImageUrl ? (
-                        <Image
-                            source={coverImageUrl}
-                            style={styles.coverImage}
-                            contentFit="cover"
-                            cachePolicy="memory-disk"
-                            transition={180}
-                            onError={() => {
-                                failedCoverUrls.add(coverImageUrl);
-                                setCoverLoadFailed(true);
-                            }}
+                    {coverImageUrl ? (
+                        <GradientButtonCoverImage
+                            key={coverImageUrl}
+                            coverImageUrl={coverImageUrl}
                         />
                     ) : null}
                     <StyledText style={styles.buttonText}>{title}</StyledText>

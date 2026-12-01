@@ -1,9 +1,6 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, Pressable } from 'react-native';
+import { StyleProp, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-
-import StyledText from '@/components/StyledText';
-import { StyleProp, ViewStyle } from 'react-native';
 
 interface GenericGradientButtonProps {
     onPress?: () => void;
@@ -22,9 +19,6 @@ const GenericGradientButton: React.FC<GenericGradientButtonProps> = ({
     style,
     children
 }) => {
-    // save press duration to state
-    const [pressStart, setPressStart] = React.useState<number | null>(null);
-
     return (
             <TouchableOpacity
                 onPress={() => {

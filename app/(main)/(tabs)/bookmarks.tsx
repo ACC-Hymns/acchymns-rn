@@ -1,16 +1,13 @@
-import React from 'react';
+import React, { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Colors } from '@/constants/Colors';
 import { HymnalContext } from '@/constants/context';
-import { Bookmark, SongSearchInfo } from '@/constants/types';
+import { SongSearchInfo } from '@/constants/types';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Text, StyleSheet, SafeAreaView, ScrollView, View, Platform, ActivityIndicator, TouchableOpacity, Dimensions, Button, Alert, Keyboard, TouchableWithoutFeedback, TextInput, Pressable } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
+import { Alert, ActivityIndicator, Keyboard, Platform, Pressable, StyleSheet, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
-import { SearchHistoryItem } from '@/components/SearchHistoryItem';
-import SwipeableItem, { SwipeableItemImperativeRef, useSwipeableItemParams } from 'react-native-swipeable-item';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Ionicons from '@react-native-vector-icons/ionicons';
-import { padStart } from 'pdf-lib';
+import AndroidKeyboardAvoidingView from '@/components/AndroidKeyboardAvoidingView';
 import { useI18n } from '@/hooks/useI18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import StyledText from '@/components/StyledText';
@@ -20,7 +17,7 @@ import { fontFamily } from '@/constants/assets';
 import { useSongSearchIndex } from '@/hooks/useSongSearchIndex';
 import { filterSongSearch, sortSongsByTitle } from '@/scripts/songSearch';
 import { removeBookmark } from '@/scripts/bookmarks';
-import { loadBookmarks, saveBookmarks } from '@/scripts/bookmarkStorage';
+import { bookmarksQueryKey, updateStoredBookmarks, useStoredBookmarks } from '@/hooks/useStoredBookmarks';
 
 
 export default function BookmarkScreen() {
@@ -31,27 +28,21 @@ export default function BookmarkScreen() {
     const [search, setSearch] = useState("");
     const context = useContext(HymnalContext);
     const songIndex = useSongSearchIndex(context?.BOOK_DATA);
-    const [isNavigating, setIsNavigating] = useState(false);
-    const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
-    const [bookmarksLoaded, setBookmarksLoaded] = useState(false);
+    const [, setIsNavigating] = useState(false);
+    const queryClient = useQueryClient();
+    const bookmarksQuery = useStoredBookmarks();
+    const bookmarks = useMemo(() => bookmarksQuery.data ?? [], [bookmarksQuery.data]);
 
     const i18n = useI18n();
 
-    const refreshBookmarks = useCallback(() => {
-        loadBookmarks().then((loaded) => {
-            setBookmarks(loaded);
-            setBookmarksLoaded(true);
-        });
-    }, []);
-
     useFocusEffect(
         useCallback(() => {
-            refreshBookmarks();
+            void queryClient.invalidateQueries({ queryKey: bookmarksQueryKey });
 
             return () => {
                 setIsNavigating(false);
             };
-        }, [refreshBookmarks])
+        }, [queryClient])
     );
 
     const songList = useMemo(() => {
@@ -63,10 +54,10 @@ export default function BookmarkScreen() {
         });
     }, [bookmarks, songIndex.data]);
 
-    const loading = !bookmarksLoaded || songIndex.isLoading;
+    const loading = bookmarksQuery.isLoading || songIndex.isLoading;
 
     const scrollViewRef = useRef<FlatList>(null);
-    const [scrollEnabled, setScrollEnabled] = useState(true);
+    const scrollEnabled = true;
     const filteredData = useMemo(() => {
         return sortSongsByTitle(filterSongSearch(songList, search));
     }, [search, songList]);
@@ -130,14 +121,12 @@ export default function BookmarkScreen() {
                                     text: i18n.t('remove'),
                                     style: 'destructive',
                                     onPress: () => {
-                                        setBookmarks((prev) => {
-                                            const newBookmarks = removeBookmark(prev, {
+                                        void updateStoredBookmarks(queryClient, (prev) =>
+                                            removeBookmark(prev, {
                                                 book: bookShort,
                                                 number,
-                                            });
-                                            void saveBookmarks(newBookmarks);
-                                            return newBookmarks;
-                                        });
+                                            }),
+                                        );
                                     }
                                 }
                             ]
@@ -166,15 +155,17 @@ export default function BookmarkScreen() {
                 ) : loading ? (
                     <ActivityIndicator size="large" color={Colors[theme]['text']} />
                 ) : (
+                    <AndroidKeyboardAvoidingView style={styles.screenContainer}>
                     <FlatList
                         ref={scrollViewRef}
                         scrollEnabled={scrollEnabled}
                         data={filteredData}
 
                         contentInsetAdjustmentBehavior='always'
+                        automaticallyAdjustKeyboardInsets
                         keyboardShouldPersistTaps='always'
                         renderItem={renderItem}
-                        style={[styles.scrollView]}
+                        style={[styles.scrollView, { flex: 1 }]}
                         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
                         ListHeaderComponent={
                             <>
@@ -216,6 +207,7 @@ export default function BookmarkScreen() {
                         }
                         ListFooterComponent={() => <View style={{ height: 100 }} />}
                     />
+                    </AndroidKeyboardAvoidingView>
                 )}
             </View>
         </TouchableWithoutFeedback>

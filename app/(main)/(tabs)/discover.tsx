@@ -34,6 +34,7 @@ import { fontFamily } from '@/constants/assets';
 import GenericGradientButton from '@/components/GenericGradientButton';
 import { ConicGradientRenderer } from '@/components/ConicGradient';
 import { KeyboardController, KeyboardStickyView } from 'react-native-keyboard-controller';
+import AndroidKeyboardAvoidingView from '@/components/AndroidKeyboardAvoidingView';
 import { useSongSearchIndex } from '@/hooks/useSongSearchIndex';
 
 const DISCOVER_HYMNALS = ["ZH", "GH", "JH", "CH"];
@@ -42,7 +43,6 @@ export default function DiscoverScreen() {
     const theme = useColorScheme() ?? 'light';
     const styles = makeStyles(theme as any);
 
-    const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(false);
     const [promptError, setPromptError] = useState(false);
     const context = useContext(HymnalContext);
@@ -55,7 +55,7 @@ export default function DiscoverScreen() {
     const showEnglishOnlyNotice = selectedLanguageCode !== 'en';
 
     const hymnalsAvailable = useMemo(
-        () => DISCOVER_HYMNALS.filter((hymnal) => context?.BOOK_DATA?.[hymnal] != undefined),
+        () => DISCOVER_HYMNALS.filter((hymnal) => context?.BOOK_DATA?.[hymnal] !== undefined),
         [context?.BOOK_DATA],
     );
 
@@ -149,7 +149,7 @@ export default function DiscoverScreen() {
 
             if (context?.BOOK_DATA === undefined) return;
             let results = response.top_matches.filter(
-                (r) => context.BOOK_DATA[r.hymnal_id] != undefined
+                (r) => context.BOOK_DATA[r.hymnal_id] !== undefined
             );
             const nextResults: DiscoverSongInfo[] = results.map((item: DiscoverMatch) => {
                 const normalizedIncomingNumber = String(item.hymn_number ?? '').trim();
@@ -179,7 +179,7 @@ export default function DiscoverScreen() {
     useFocusEffect(
         useCallback(() => {
             context?.setDiscoverPageVisited(true);
-        }, [])
+        }, [context])
     );
 
     const insets = useSafeAreaInsets();
@@ -318,10 +318,12 @@ export default function DiscoverScreen() {
                         </KeyboardStickyView>
                     )}
 
+                    <AndroidKeyboardAvoidingView style={styles.listAvoidingView}>
                     <FlatList
                         ref={scrollViewRef}
                         data={dataSource}
                         contentInsetAdjustmentBehavior="always"
+                        automaticallyAdjustKeyboardInsets
                         keyExtractor={(item, index) =>
                             [
                                 item.book?.name?.short ?? 'unknown-book',
@@ -388,7 +390,7 @@ export default function DiscoverScreen() {
                                         </View>
                                     </View>
                                 </GenericGradientButton>
-                                {item.type == "VERSE" && (
+                                {item.type === "VERSE" && (
                                     <>
                                         {item.verses?.map((verse, id) => (
                                             <View key={id}>
@@ -412,7 +414,7 @@ export default function DiscoverScreen() {
                                 )}
                             </View>
                         )}
-                        style={styles.scrollView}
+                        style={[styles.scrollView, { flex: 1 }]}
                         ListFooterComponent={() => <View style={{ height: 250 }} />}
                         ListHeaderComponent={
                             <>
@@ -444,6 +446,7 @@ export default function DiscoverScreen() {
                             </>
                         }
                     />
+                    </AndroidKeyboardAvoidingView>
                 </View>
 
                 <DiscoverFiltersBottomSheet
@@ -591,6 +594,10 @@ function makeStyles(theme: "light" | "dark") {
             fontSize: 16,
             fontFamily: fontFamily.regular,
             maxWidth: '90%',
+        },
+        listAvoidingView: {
+            flex: 1,
+            backgroundColor: Colors[theme].background,
         },
         scrollView: {
             paddingTop: 15,

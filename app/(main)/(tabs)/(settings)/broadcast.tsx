@@ -1,11 +1,10 @@
 import { Colors } from '@/constants/Colors';
-import { Text, StyleSheet, SafeAreaView, ScrollView, View, TouchableHighlight, ActivityIndicator, Platform } from 'react-native';
-import { TouchableOpacity } from 'react-native';
+import { StyleSheet, View, TouchableHighlight, ActivityIndicator } from 'react-native';
 import { useNavigation, useRouter } from 'expo-router';
-import React, { useContext, useEffect, useLayoutEffect, useState } from 'react';
-import Constants from 'expo-constants';
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
+import { useQuery } from '@tanstack/react-query';
 import { HymnalContext } from '@/constants/context';
-import { useI18n } from '@/hooks/useI18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import StyledText from '@/components/StyledText';
 import Ionicons from '@react-native-vector-icons/ionicons'
@@ -46,13 +45,45 @@ export default function BroadcastScreen() {
                 ]
             });
         }
-    }, []);
+    }, [navigation, router, theme]);
 
-    const i18n = useI18n();
+    const broadcastingToken = context?.broadcastingToken ?? null;
 
-    const [loading, setLoading] = useState<boolean>(true);
+    const storedTokenQuery = useQuery({
+        queryKey: ['broadcast-token-validate', broadcastingToken],
+        enabled: Boolean(broadcastingToken),
+        retry: false,
+        queryFn: async () => {
+            const token = broadcastingToken;
+            if (!token) {
+                return { status: 'network' as const };
+            }
+            if (isLocalBroadcastToken(token)) {
+                return { status: 'ok' as const, church_id: ECAMP_CHURCH_ID };
+            }
+            try {
+                const token_response = await validate_token(token);
+                if (token_response.status !== 200) {
+                    return { status: 'invalid' as const };
+                }
+                const token_response_data = token_response.data as TokenAuthResponse;
+                return { status: 'ok' as const, church_id: token_response_data.church_id };
+            } catch (error) {
+                if (isAxiosError(error) && error.response) {
+                    return { status: 'invalid' as const };
+                }
+                return { status: 'network' as const };
+            }
+        },
+    });
+
+    const loading = Boolean(broadcastingToken) && storedTokenQuery.isPending;
+    const storedAuthorized =
+        storedTokenQuery.isSuccess && storedTokenQuery.data.status === 'ok';
+
     const [pin, setPin] = useState<string>("");
-    const [authorized, setAuthorized] = useState(false);
+    const [loginAuthorized, setLoginAuthorized] = useState(false);
+    const authorized = storedAuthorized || loginAuthorized;
 
     const lockPosition = useSharedValue<number>(0);
     const pinPosition = useSharedValue<number>(0);
@@ -63,47 +94,28 @@ export default function BroadcastScreen() {
         transform: [{ translateY: lockPosition.value }],
     }));
 
-    function signout() {
-        setAuthorized(false);
+    const signout = useCallback(() => {
+        setLoginAuthorized(false);
         context?.setBroadcastingToken(null);
         context?.setBroadcastingChurch(null);
         setPin("");
-    }
+    }, [context]);
 
-    let init = false;
     useEffect(() => {
-        if (!init) {
-            init = true;            
-
-            if (!context)
-                return;
-
-            if (!context.broadcastingToken) {
-                setLoading(false);
-                return;
-            }
-            const validate = async () => {
-                if(!context.broadcastingToken) {
-                    return;
-                }
-
-                if (isLocalBroadcastToken(context.broadcastingToken)) {
-                    context.setBroadcastingChurch(ECAMP_CHURCH_ID);
-                    setAuthorized(true);
-                    router.replace('/(main)/(tabs)/(settings)/broadcast_options');
-                    return;
-                }
-
-                let token_response = await validate_token(context.broadcastingToken);
-                if (token_response.status != 200) return signout();
-                let token_response_data = token_response.data as TokenAuthResponse;
-                context.setBroadcastingChurch(token_response_data.church_id);
-                setAuthorized(true);
-                router.replace('/(main)/(tabs)/(settings)/broadcast_options');
-            }
-            validate();
+        if (storedTokenQuery.data?.status !== 'invalid') {
+            return;
         }
-    }, []);
+        const timeout = setTimeout(signout, 0);
+        return () => clearTimeout(timeout);
+    }, [storedTokenQuery.data, signout]);
+
+    useEffect(() => {
+        if (storedTokenQuery.data?.status !== 'ok') {
+            return;
+        }
+        context?.setBroadcastingChurch(storedTokenQuery.data.church_id);
+        router.replace('/(main)/(tabs)/(settings)/broadcast_options');
+    }, [storedTokenQuery.data, context, router]);
 
 
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, -1, 0, 10]
@@ -118,11 +130,30 @@ export default function BroadcastScreen() {
     const animFinishCallback = () => {
         setPin("");
     }
+
+    function showIncorrectPin() {
+        setLoginAuthorized(false);
+        pinPosition.set(withSequence(
+            withTiming(-DX, { duration: TIME / 2, easing: EASING }),
+            withRepeat(
+                withTiming(DX, {
+                    duration: TIME,
+                    easing: EASING,
+                }),
+                2,
+                true
+            ),
+            withTiming(0, { duration: TIME / 2, easing: EASING }, () => {
+                scheduleOnRN(animFinishCallback);
+            }),
+        ));
+    }
+
     async function login(code: string) {
         const localAuth = authenticateLocalBroadcastPin(code);
         if (localAuth) {
-            setAuthorized(true);
-            lockPosition.value = withSequence(
+            setLoginAuthorized(true);
+            lockPosition.set(withSequence(
                 withTiming(0, { duration: TIME / 2, easing: EASING }),
                 withRepeat(
                     withTiming(DX, {
@@ -135,40 +166,22 @@ export default function BroadcastScreen() {
                 withTiming(0, { duration: TIME / 2, easing: EASING }, () => {
                     scheduleOnRN(animFinishCallback);
                 }),
-            );
+            ));
             context?.setBroadcastingToken(localAuth.token);
             context?.setBroadcastingChurch(localAuth.church_id);
             router.replace('/(main)/(tabs)/(settings)/broadcast_options');
             return;
         }
 
-        let response = await validate_token(code);
-        let authorized = response.status == 200;
-        if (!authorized) {
-            setAuthorized(false);
-            pinPosition.value = withSequence(
-                // deviate left to start from -ANGLE
-                withTiming(-DX, { duration: TIME / 2, easing: EASING }),
-                // wobble between -ANGLE and ANGLE 7 times
-                withRepeat(
-                    withTiming(DX, {
-                        duration: TIME,
-                        easing: EASING,
-                    }),
-                    2,
-                    true
-                ),
-                // go back to 0 at the end
-                withTiming(0, { duration: TIME / 2, easing: EASING }, () => {
-                    scheduleOnRN(animFinishCallback);
-                }),
-            );
-        } else {
-            setAuthorized(true);
-            lockPosition.value = withSequence(
-                // deviate left to start from -ANGLE
+        try {
+            const response = await validate_token(code);
+            if (response.status !== 200) {
+                showIncorrectPin();
+                return;
+            }
+            setLoginAuthorized(true);
+            lockPosition.set(withSequence(
                 withTiming(0, { duration: TIME / 2, easing: EASING }),
-                // wobble between -ANGLE and ANGLE 7 times
                 withRepeat(
                     withTiming(DX, {
                         duration: TIME,
@@ -177,14 +190,15 @@ export default function BroadcastScreen() {
                     1,
                     true
                 ),
-                // go back to 0 at the end
                 withTiming(0, { duration: TIME / 2, easing: EASING }, () => {
                     scheduleOnRN(animFinishCallback);
                 }),
-            );
+            ));
             context?.setBroadcastingToken(response.data.token);
             context?.setBroadcastingChurch(response.data.church_id);
             router.replace('/(main)/(tabs)/(settings)/broadcast_options');
+        } catch {
+            showIncorrectPin();
         }
     }
     return (
@@ -231,7 +245,7 @@ export default function BroadcastScreen() {
                                         key={i}
                                         style={{
                                             borderWidth: 1,
-                                            borderColor: (i == pin.length) ? Colors[theme]['primary'] : 'gray',
+                                            borderColor: (i === pin.length) ? Colors[theme]['primary'] : 'gray',
                                             borderRadius: 5,
 
                                             width: 60,
@@ -292,7 +306,7 @@ export default function BroadcastScreen() {
                                                                 }
 
                                                                 const pin = prev.concat(String(i));
-                                                                if (pin.length == 4) {
+                                                                if (pin.length === 4) {
                                                                     login(pin);
                                                                 }
 

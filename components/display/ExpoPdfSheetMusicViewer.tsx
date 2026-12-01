@@ -19,6 +19,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Colors } from '@/constants/Colors';
 import { isIOS26DesignEnabled } from '@/constants/iosDesign';
+import { resolveSheetMusicPdf } from '@/scripts/sheetMusicPdf';
 import type {
     SheetMusicContentInsets,
     SheetMusicViewerHandle,
@@ -44,9 +45,16 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
         ref,
     ) {
         const { height: windowHeight } = useWindowDimensions();
-        const [insets, setInsets] = useState<SheetMusicContentInsets>(contentInsets);
+        const [insetsOverride, setInsetsOverride] = useState<SheetMusicContentInsets | null>(null);
+        const [prevContentInsets, setPrevContentInsets] = useState(contentInsets);
         const [isLoaded, setIsLoaded] = useState(false);
+        const [pdfUri, setPdfUri] = useState<string | undefined>();
         const pdfRef = useRef<PdfViewRef>(null);
+        const prepareStartedAtRef = useRef(0);
+        const renderStartedAtRef = useRef(0);
+        const prepareMsRef = useRef(0);
+        const cacheLabelRef = useRef('source');
+        const songIdRef = useRef(source.songId);
 
         const onScrollPositionRef = useRef(onScrollPosition);
         const onZoomChangeRef = useRef(onZoomChange);
@@ -57,15 +65,48 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
         onToggleHeaderRef.current = onToggleHeader;
         onHorizontalSongSwipeRef.current = onHorizontalSongSwipe;
 
-        useEffect(() => {
-            setInsets(contentInsets);
-        }, [contentInsets.bottom, contentInsets.top]);
+        if (contentInsets !== prevContentInsets) {
+            setPrevContentInsets(contentInsets);
+            setInsetsOverride(null);
+        }
+
+        const insets = insetsOverride ?? contentInsets;
+
+        const { fileUri, fileExtension, kind, mimeType, songId } = source;
 
         useEffect(() => {
+            let cancelled = false;
+            const started = Date.now();
+            const document = { fileUri, fileExtension, kind, mimeType, songId };
+            songIdRef.current = songId;
+            prepareStartedAtRef.current = started;
             setIsLoaded(false);
+            setPdfUri(undefined);
             onScrollPositionRef.current({ atTop: true });
             onZoomChangeRef.current({ isZoomedOut: true });
-        }, [source.fileUri, source.songId]);
+
+            (async () => {
+                try {
+                    const result = await resolveSheetMusicPdf(document);
+                    if (cancelled) {
+                        return;
+                    }
+                    prepareMsRef.current = Date.now() - started;
+                    cacheLabelRef.current = result.cache;
+                    renderStartedAtRef.current = Date.now();
+                    console.log(
+                        `[sheet-music] ${songId} prepared in ${prepareMsRef.current}ms (${result.cache})`,
+                    );
+                    setPdfUri(result.uri);
+                } catch (error) {
+                    console.error('Failed to prepare sheet music PDF', error);
+                }
+            })();
+
+            return () => {
+                cancelled = true;
+            };
+        }, [fileExtension, fileUri, kind, mimeType, songId]);
 
         useImperativeHandle(ref, () => ({
             scrollToTop: () => {
@@ -73,7 +114,7 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
                 onScrollPositionRef.current({ atTop: true });
             },
             setContentInsets: (next) => {
-                setInsets(next);
+                setInsetsOverride(next);
             },
         }), []);
 
@@ -90,6 +131,11 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
         }, [headerHeightRatio, insets.bottom, insets.top, windowHeight]);
 
         const handleLoadComplete = useCallback(() => {
+            const renderMs = Date.now() - renderStartedAtRef.current;
+            const totalMs = Date.now() - prepareStartedAtRef.current;
+            console.log(
+                `[sheet-music] ${songIdRef.current} displayed in ${renderMs}ms (${totalMs}ms total, ${cacheLabelRef.current}, prepare ${prepareMsRef.current}ms)`,
+            );
             setIsLoaded(true);
             onScrollPositionRef.current({ atTop: true });
             // expo-pdf does not expose zoom scale; default-fit is treated as zoomed out
@@ -163,22 +209,24 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
                             <ActivityIndicator size="large" />
                         </View>
                     ) : null}
-                    <PdfView
-                        ref={pdfRef}
-                        style={[
-                            styles.pdf,
-                            { backgroundColor: Colors[theme].songBackground },
-                        ]}
-                        uri={source.fileUri}
-                        fitMode="width"
-                        autoScale
-                        doubleTapToZoom
-                        pageColorInverted={inverted}
-                        contentPadding={contentPadding}
-                        onLoadComplete={handleLoadComplete}
-                        onScroll={handleScroll}
-                        onError={handleError}
-                    />
+                    {pdfUri ? (
+                        <PdfView
+                            ref={pdfRef}
+                            style={[
+                                styles.pdf,
+                                { backgroundColor: Colors[theme].songBackground },
+                            ]}
+                            uri={pdfUri}
+                            fitMode="width"
+                            autoScale
+                            doubleTapToZoom
+                            pageColorInverted={inverted}
+                            contentPadding={contentPadding}
+                            onLoadComplete={handleLoadComplete}
+                            onScroll={handleScroll}
+                            onError={handleError}
+                        />
+                    ) : null}
                 </View>
             </GestureDetector>
         );

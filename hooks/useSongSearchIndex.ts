@@ -12,13 +12,13 @@ import {
 export function useSongSearchIndex(books: Record<string, BookSummary> | undefined) {
     const queryClient = useQueryClient();
     const bookIds = useMemo(
-        () => Object.keys(books ?? {}).filter((id) => books?.[id] != undefined).sort(),
+        () => Object.keys(books ?? {}).filter((id) => books?.[id] !== undefined).sort(),
         [books],
     );
 
     return useQuery({
         queryKey: songSearchIndexQueryKey(bookIds),
-        enabled: books != undefined && bookIds.length > 0,
+        enabled: books !== undefined && bookIds.length > 0,
         queryFn: async () => {
             const songsByBook: Record<string, SongList | undefined> = {};
             for (const id of bookIds) {
