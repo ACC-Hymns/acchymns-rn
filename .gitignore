@@ -44,3 +44,4 @@ credentials.json
 
 .env
 components/HymnalMoreMenu.tsx
+patches/@kishannareshpal+expo-pdf+0.3.2.patch

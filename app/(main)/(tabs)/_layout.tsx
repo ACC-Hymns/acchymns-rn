@@ -216,22 +216,20 @@ export default function TabLayout() {
         && !isDiscoverRoute
         && bottomAccessoryMounted;
     const discoverPageFlagEnabled = isFeatureFlagEnabled(useAppFeatureFlag('discover-page'));
+    const featureIntroSeenVersion = context?.featureIntroSeenVersion;
     const featureIntroNavigationAttemptedRef = useRef(false);
 
     useEffect(() => {
-        if (featureIntroNavigationAttemptedRef.current) {
+        if (featureIntroNavigationAttemptedRef.current || !context) {
             return;
         }
-        if (!context) {
-            return;
-        }
-        if (!shouldShowFeatureIntro(context.featureIntroSeenVersion)) {
+        if (!shouldShowFeatureIntro(featureIntroSeenVersion)) {
             return;
         }
 
         featureIntroNavigationAttemptedRef.current = true;
         router.replace('/(main)/feature-intro');
-    }, [context, context?.featureIntroSeenVersion]);
+    }, [context, featureIntroSeenVersion]);
 
     const i18n = useI18n();
     const { data: hymnalUpdates } = useHymnalUpdates();

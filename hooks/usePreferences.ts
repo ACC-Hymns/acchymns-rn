@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, createContext } from 'react';
 import {
-    clearPreferences,
     FeatureFlagOverrides,
     INITIAL_PREFERENCES,
     loadPreferences,
     PreferenceKey,
+    preferencesAfterReset,
     PreferencesState,
     savePreferences,
 } from '@/scripts/preferences';
@@ -13,20 +13,42 @@ export function usePreferences() {
     const [preferences, setPreferences] = useState<PreferencesState>(INITIAL_PREFERENCES);
     const [isLoaded, setIsLoaded] = useState(false);
     const preferencesRef = useRef(preferences);
+    const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+
+    const enqueueSave = useCallback((task: () => Promise<void>) => {
+        const run = saveChainRef.current.then(task, task);
+        saveChainRef.current = run.then(() => undefined, () => undefined);
+        return run;
+    }, []);
 
     const persistPreferences = useCallback((next: PreferencesState) => {
         preferencesRef.current = next;
         setPreferences(next);
-        savePreferences(next).catch((error) =>
+        enqueueSave(() => savePreferences(next)).catch((error) =>
             console.error('Error saving preferences:', error),
         );
-    }, []);
+    }, [enqueueSave]);
 
     useEffect(() => {
+        let cancelled = false;
         loadPreferences()
-            .then(setPreferences)
+            .then((loaded) => {
+                if (cancelled) {
+                    return;
+                }
+                preferencesRef.current = loaded;
+                setPreferences(loaded);
+            })
             .catch((error) => console.error('Error loading preferences:', error))
-            .finally(() => setIsLoaded(true));
+            .finally(() => {
+                if (!cancelled) {
+                    setIsLoaded(true);
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     const setPreference = useCallback(<K extends PreferenceKey>(key: K, value: PreferencesState[K]) => {
@@ -34,14 +56,15 @@ export function usePreferences() {
     }, [persistPreferences]);
 
     const resetPreferences = useCallback(async () => {
+        const next = preferencesAfterReset(preferencesRef.current);
+        preferencesRef.current = next;
+        setPreferences(next);
         try {
-            await clearPreferences();
-            preferencesRef.current = INITIAL_PREFERENCES;
-            setPreferences(INITIAL_PREFERENCES);
+            await enqueueSave(() => savePreferences(next));
         } catch (error) {
             console.error('Error resetting preferences:', error);
         }
-    }, []);
+    }, [enqueueSave]);
 
     const setFeatureIntroSeenVersion = useCallback(
         (value: string | null) => setPreference('featureIntroSeenVersion', value),

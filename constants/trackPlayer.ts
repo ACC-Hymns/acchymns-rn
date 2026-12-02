@@ -196,7 +196,7 @@ function bindPianoSource(track: MediaItem): void {
     pianoMetadata = {
         title: track.title,
         artist: track.artist,
-        artworkUrl: mediaUrlString(track.artworkUrl),
+        artworkUrl: mediaUrlString(track.artworkUrl) ?? undefined,
     };
     if (pianoPlayer && pianoUrl === url) {
         return;
