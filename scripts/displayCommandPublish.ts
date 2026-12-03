@@ -67,26 +67,13 @@ export async function runDisplayCommandPublish(
         } else {
             try {
                 const payload = toIoTPayload(command);
-                console.log('[ECAMP Subscribe] publishing hymn to IoT', {
-                    churchId: options.churchId,
-                    payload,
-                });
-
                 await publishers.publishHymnSign(options.churchId, command);
-
-                console.log('[ECAMP Subscribe] publish succeeded', {
-                    churchId: options.churchId,
-                });
 
                 if (payload) {
                     publishers.applyLocalState?.(command);
                 }
                 result.hymnSign = 'success';
             } catch (error) {
-                console.warn('[ECAMP Subscribe] publish failed', {
-                    churchId: options.churchId,
-                    error: error instanceof Error ? error.message : String(error),
-                });
                 result.hymnSign = 'failed';
                 result.errors.push(error instanceof Error ? error : new Error(String(error)));
             }

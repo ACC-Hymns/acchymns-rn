@@ -21,6 +21,7 @@ import {
 } from '@expo/ui/community/bottom-sheet';
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import Slider from '@react-native-community/slider';
+import { Asset } from 'expo-asset';
 import * as Haptics from 'expo-haptics';
 import { AudioPlayer, createAudioPlayer } from 'expo-audio';
 import Ionicons from '@react-native-vector-icons/ionicons';
@@ -32,10 +33,66 @@ import { ensurePlaybackAudio, logPlayback, seekPianoPlayback, togglePianoPlaybac
 import { Colors } from '@/constants/Colors';
 import { isIOS26DesignEnabled } from '@/constants/iosDesign';
 import { useI18n } from '@/hooks/useI18n';
+import { logSongLoad } from '@/scripts/songLoadLog';
 
 const MUSIC_SHEET_BASE_HEIGHT = 280;
 const NOTE_PLAYER_OPTIONS = { keepAudioSessionActive: true } as const;
 const NOTE_PLAY_DELAY_MS = 200;
+
+function waitUntilNoteLoaded(player: AudioPlayer): Promise<boolean> {
+    if (player.isLoaded) {
+        return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+        const timeout = setTimeout(() => {
+            subscription.remove();
+            resolve(player.isLoaded);
+        }, 2000);
+        const subscription = player.addListener('playbackStatusUpdate', (status) => {
+            if (!status.isLoaded) {
+                return;
+            }
+            clearTimeout(timeout);
+            subscription.remove();
+            resolve(true);
+        });
+    });
+}
+
+async function localNoteUri(assetId: number): Promise<string> {
+    const bundled = Asset.fromModule(assetId);
+    // AVPlayer on iPad hangs while opening a bundled module whose type it cannot
+    // infer. Download a typed mp3 file first, then hand the player that file.
+    const asset = bundled.type
+        ? bundled
+        : new Asset({
+            name: bundled.name,
+            type: 'mp3',
+            uri: bundled.uri,
+        });
+    if (!asset.localUri) {
+        await asset.downloadAsync();
+    }
+    const uri = asset.localUri ?? asset.uri;
+    if (!uri) {
+        throw new Error('Note asset has no uri');
+    }
+    return uri;
+}
+
+async function createNotePlayer(note: string): Promise<AudioPlayer | null> {
+    const assetId = getNoteMp3(note);
+    logSongLoad('notes: create player', { note, hasAsset: assetId != null });
+    if (assetId == null) {
+        return null;
+    }
+    await ensurePlaybackAudio();
+    const uri = await localNoteUri(assetId);
+    logSongLoad('notes: asset ready', { note });
+    const player = createAudioPlayer({ uri }, NOTE_PLAYER_OPTIONS);
+    logSongLoad('notes: player created', { note });
+    return player;
+}
 
 export type DisplayMusicSheetHandle = {
     present: () => void;
@@ -72,6 +129,7 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
         },
         ref,
     ) {
+        logSongLoad('notes: render', { count: songNotes.length, hasPiano });
         const i18n = useI18n();
         const { height: windowHeight, width: windowWidth } = useWindowDimensions();
         const isAndroidLandscape = Platform.OS === 'android' && windowWidth > windowHeight;
@@ -88,7 +146,9 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
         const bottomSheetModalRef = useRef<BottomSheetModal>(null);
         const isModalOpenRef = useRef(false);
         const [musicSheetOpen, setMusicSheetOpen] = useState(false);
-        const audioPlayers = useRef<AudioPlayer[]>([]);
+        const audioPlayers = useRef<Array<AudioPlayer | undefined>>([]);
+        const notePlayerLoads = useRef<Map<number, Promise<AudioPlayer | null>>>(new Map());
+        const notePlayerGeneration = useRef(0);
 
         const piano = usePianoPlayback();
         const isPianoPlaying = piano.playing;
@@ -161,38 +221,64 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
         }, [isAndroidLandscape, musicSheetOpen]);
 
         useEffect(() => {
-            let cancelled = false;
-            const players: AudioPlayer[] = [];
-
-            (async () => {
-                try {
-                    await ensurePlaybackAudio();
-                } catch (error) {
-                    console.error('Playback audio setup failed:', error);
-                }
-                if (cancelled) return;
-                for (const note of songNotes) {
-                    if (cancelled) return;
-                    const assetId = getNoteMp3(note);
-                    const player = createAudioPlayer(assetId, NOTE_PLAYER_OPTIONS);
-                    players.push(player);
-                    if (players.length % 5 === 0) {
-                        await new Promise((resolve) => setTimeout(resolve, 0));
-                    }
-                }
-                if (!cancelled) {
-                    audioPlayers.current = players;
-                } else {
-                    players.forEach((player) => player.release());
-                }
-            })();
-
+            notePlayerGeneration.current += 1;
             return () => {
-                cancelled = true;
-                players.forEach((player) => player.release());
+                notePlayerGeneration.current += 1;
+                audioPlayers.current.forEach((player) => player?.release());
                 audioPlayers.current = [];
+                notePlayerLoads.current.clear();
             };
         }, [songNotes]);
+
+        function loadNotePlayer(note: string, index: number, generation: number): Promise<AudioPlayer | null> {
+            const existing = audioPlayers.current[index];
+            if (existing) {
+                return Promise.resolve(existing);
+            }
+            const pending = notePlayerLoads.current.get(index);
+            if (pending) {
+                return pending;
+            }
+            const creating = createNotePlayer(note).then((player) => {
+                if (notePlayerGeneration.current !== generation || !player) {
+                    player?.release();
+                    return null;
+                }
+                if (audioPlayers.current[index]) {
+                    player.release();
+                    return audioPlayers.current[index];
+                }
+                audioPlayers.current[index] = player;
+                return player;
+            }).finally(() => {
+                if (notePlayerLoads.current.get(index) === creating) {
+                    notePlayerLoads.current.delete(index);
+                }
+            });
+            notePlayerLoads.current.set(index, creating);
+            return creating;
+        }
+
+        useEffect(() => {
+            if (!musicSheetOpen || songNotes.length === 0) {
+                return;
+            }
+            const generation = notePlayerGeneration.current;
+            let cancelled = false;
+            logSongLoad('notes: load', { count: songNotes.length, generation });
+            (async () => {
+                for (let index = 0; index < songNotes.length; index++) {
+                    if (cancelled || notePlayerGeneration.current !== generation) return;
+                    await loadNotePlayer(songNotes[index], index, generation);
+                }
+                if (!cancelled && notePlayerGeneration.current === generation) {
+                    logSongLoad('notes: ready', { count: songNotes.length, generation });
+                }
+            })();
+            return () => {
+                cancelled = true;
+            };
+        }, [musicSheetOpen, songNotes]);
 
         function getClef(note: string) {
             const modifiedNote = note.replace('#', '').replace('b', '');
@@ -209,17 +295,14 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                 logPlayback('note: pitch not in this hymn', { note });
                 return;
             }
-            try {
-                await ensurePlaybackAudio();
-            } catch (error) {
-                logPlayback('note: audio session failed', {
-                    note,
-                    message: error instanceof Error ? error.message : String(error),
-                });
-            }
-            const player = audioPlayers.current[id];
-            if (!player) {
+            const generation = notePlayerGeneration.current;
+            const player = await loadNotePlayer(note, id, generation);
+            if (!player || notePlayerGeneration.current !== generation) {
                 logPlayback('note: player missing', { note, index: id });
+                return;
+            }
+            if (!(await waitUntilNoteLoaded(player)) || notePlayerGeneration.current !== generation) {
+                logPlayback('note: not loaded, ignored', { note, index: id });
                 return;
             }
             try {
@@ -231,10 +314,6 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                     currentTime: player.currentTime,
                     duration: player.duration,
                 });
-                if (!player.isLoaded) {
-                    logPlayback('note: not loaded, ignored', { note, index: id });
-                    return;
-                }
                 player.seekTo(0);
                 player.play();
                 logPlayback('note: play() returned', { note, index: id, playing: player.playing });
@@ -245,8 +324,18 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                     message: error instanceof Error ? error.message : String(error),
                 });
                 player.release();
-                audioPlayers.current[id] = createAudioPlayer(getNoteMp3(note), NOTE_PLAYER_OPTIONS);
-                audioPlayers.current[id].play();
+                audioPlayers.current[id] = undefined;
+                const replacement = await createNotePlayer(note);
+                if (
+                    notePlayerGeneration.current !== generation ||
+                    !replacement ||
+                    !(await waitUntilNoteLoaded(replacement))
+                ) {
+                    replacement?.release();
+                    return;
+                }
+                audioPlayers.current[id] = replacement;
+                replacement.play();
             }
         }
 

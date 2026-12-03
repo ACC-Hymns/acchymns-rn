@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { DynamoDBClient, PutItemCommand, type PutItemCommandInput } from "@aws-sdk/client-dynamodb";
 import { fromCognitoIdentityPool } from "@aws-sdk/credential-provider-cognito-identity";
 import type { SongReference } from "@/constants/types";
@@ -34,7 +34,7 @@ export function useReportAPI() {
     }
   }
 
-  async function report(song: SongReference, description: string) {
+  const report = useCallback(async (song: SongReference, description: string) => {
     const readyClient = await ensureClient();
     if (!readyClient) {
       return null;
@@ -57,7 +57,7 @@ export function useReportAPI() {
       console.error("Failed to send report:", err);
       return null;
     }
-  }
+  }, []);
 
-  return { report };
+  return useMemo(() => ({ report }), [report]);
 }

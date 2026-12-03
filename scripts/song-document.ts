@@ -1,6 +1,7 @@
 import { BookSummary } from "@/constants/types";
 import { HYMNAL_FOLDER } from "./hymnals";
 import { File, Paths } from 'expo-file-system';
+import { logSongLoad } from '@/scripts/songLoadLog';
 
 export type SongDocumentKind = 'pdf' | 'image';
 
@@ -31,11 +32,27 @@ export async function resolveSongDocument(
     songId: string,
 ): Promise<SongDocumentSource> {
     const fileExtension = bookData.fileExtension;
+    logSongLoad('document: build file', {
+        bookId: bookData.name.short,
+        songId,
+        fileExtension,
+    });
     const file = songFile(bookData, songId);
-    const isPDF = fileExtension === 'pdf';
+    logSongLoad('document: file constructed', {
+        bookId: bookData.name.short,
+        songId,
+    });
+    const fileUri = file.uri;
+    const kind = fileExtension === 'pdf' ? 'pdf' : 'image';
+    logSongLoad('document: uri ready', {
+        bookId: bookData.name.short,
+        songId,
+        kind,
+        fileUri,
+    });
     return {
-        kind: isPDF ? 'pdf' : 'image',
-        fileUri: file.uri,
+        kind,
+        fileUri,
         mimeType: mimeTypeForExtension(fileExtension),
         fileExtension,
         songId,

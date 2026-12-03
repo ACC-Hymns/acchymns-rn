@@ -19,6 +19,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Colors } from '@/constants/Colors';
 import { isIOS26DesignEnabled } from '@/constants/iosDesign';
 import { resolveSheetMusicPdf } from '@/scripts/sheetMusicPdf';
+import { logSongLoad } from '@/scripts/songLoadLog';
 import type {
     SheetMusicContentInsets,
     SheetMusicViewerHandle,
@@ -73,6 +74,13 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
         const insets = insetsOverride ?? contentInsets;
 
         const { fileUri, fileExtension, kind, mimeType, songId } = source;
+        logSongLoad('viewer: render', {
+            songId,
+            kind,
+            hasPdfUri: Boolean(pdfUri),
+            pdfReady,
+            headerHeightRatio,
+        });
 
         useEffect(() => {
             let cancelled = false;
@@ -86,8 +94,10 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
             onScrollPositionRef.current({ atTop: true });
             onZoomChangeRef.current({ isZoomedOut: true });
 
+            logSongLoad('viewer: effect start', { songId, kind, fileUri });
             (async () => {
                 try {
+                    logSongLoad('viewer: resolve await', { songId });
                     const result = await resolveSheetMusicPdf(document);
                     if (cancelled) {
                         return;
@@ -98,6 +108,11 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
                     console.log(
                         `[sheet-music] ${songId} prepared in ${prepareMsRef.current}ms (${result.cache})`,
                     );
+                    logSongLoad('viewer: set pdf uri', {
+                        songId,
+                        cache: result.cache,
+                        uri: result.uri,
+                    });
                     setPdfUri(result.uri);
                 } catch (error) {
                     console.error('Failed to prepare sheet music PDF', error);
@@ -152,6 +167,11 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
                     console.log(
                         `[sheet-music] ${songIdRef.current} displayed in ${renderMs}ms (${totalMs}ms total, ${cacheLabelRef.current}, prepare ${prepareMsRef.current}ms)`,
                     );
+                    logSongLoad('viewer: native load complete', {
+                        songId: songIdRef.current,
+                        renderMs,
+                        totalMs,
+                    });
                     setPdfReady(true);
                     onScrollPositionRef.current({ atTop: true });
                     // expo-pdf does not expose zoom scale; default-fit is treated as zoomed out
@@ -166,6 +186,7 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
         }, []);
 
         const handleError = useCallback((event: { code: string; message: string }) => {
+            logSongLoad('viewer: native error', { code: event.code, message: event.message });
             console.error('Failed to load sheet music PDF', event.code, event.message);
             revealTokenRef.current += 1;
             setPdfReady(false);
@@ -222,12 +243,13 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
                     {pdfUri ? (
                         <PdfView
                             ref={pdfRef}
+                            pointerEvents={showSheet ? 'auto' : 'none'}
                             style={[
                                 styles.pdf,
                                 {
                                     backgroundColor: pageColor,
-                                    opacity: showSheet ? 1 : 0,
                                 },
+                                showSheet ? null : styles.pdfPending,
                             ]}
                             uri={pdfUri}
                             fitMode="width"
@@ -255,9 +277,16 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+        overflow: 'hidden',
     },
     pdf: {
         flex: 1,
+    },
+    // Keep the native page mounted so it can finish fitting, but don't use
+    // opacity. A native opacity of 0 during the iPad push transition sticks on
+    // TouchableOpacity after the song screen has been shown.
+    pdfPending: {
+        transform: [{ translateX: 8000 }],
     },
     placeholder: {
         position: 'absolute',

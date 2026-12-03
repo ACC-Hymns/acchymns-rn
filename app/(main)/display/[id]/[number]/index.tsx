@@ -46,19 +46,43 @@ import { useI18n } from '@/hooks/useI18n';
 import { useSongDocument } from '@/hooks/useSongDocument';
 import { useSongListData } from '@/hooks/useSongListData';
 import { useReportAPI } from '@/scripts/report';
+import { logSongLoad, nextSongLoadRender } from '@/scripts/songLoadLog';
 
 export default function DisplayScreen() {
+    const renderNumber = nextSongLoadRender();
     const params = useLocalSearchParams<{ id: string; number: string; openSheet?: string; openPiano?: string }>();
+    logSongLoad('screen: render start', {
+        n: renderNumber,
+        bookId: params.id,
+        songId: params.number ?? '',
+    });
     const theme = (useColorScheme() ?? 'light') as 'light' | 'dark';
     const headerHeight = useHeaderHeight();
     const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+    logSongLoad('screen: layout', {
+        n: renderNumber,
+        headerHeight,
+        windowWidth,
+        windowHeight,
+        isPad: Platform.OS === 'ios' && Platform.isPad,
+    });
     const headerHeightRatio = headerHeight / windowHeight;
     const isIos26OrNewer = isIOS26DesignEnabled();
     const visibleHeaderBarHeight = Platform.OS === 'android' ? 60 : 48;
 
     const context = useContext(HymnalContext);
     const book = useBookData(params.id, context);
+    logSongLoad('screen: book', {
+        n: renderNumber,
+        found: Boolean(book),
+        fileExtension: book?.fileExtension ?? null,
+    });
     const { loading: songsLoading, songs } = useSongListData(book);
+    logSongLoad('screen: songs', {
+        n: renderNumber,
+        songsLoading,
+        songCount: songs ? Object.keys(songs).length : 0,
+    });
     const invertedPreference = context?.invertSheetMusic ?? false;
 
     const {
@@ -71,6 +95,12 @@ export default function DisplayScreen() {
         songId: params.number,
         invertSheetMusic: invertedPreference,
         theme,
+    });
+    logSongLoad('screen: document', {
+        n: renderNumber,
+        hasSource: Boolean(source),
+        sourceKind: source?.kind ?? null,
+        noteCount: songNotes.length,
     });
 
     const {
@@ -102,6 +132,10 @@ export default function DisplayScreen() {
     const posthog = usePostHog();
     const reportAPI = useReportAPI();
     const { display: ecampDisplay, hidden: ecampBannerHidden } = useEcampDisplayState();
+    logSongLoad('screen: hooks ready', {
+        n: renderNumber,
+        ecampVisible: Boolean(ecampDisplay) && !ecampBannerHidden,
+    });
     const ecampBannerVisible = Boolean(ecampDisplay) && !ecampBannerHidden;
     const isHorizontal = windowWidth > windowHeight;
     const isLandscapeLayout = isHorizontal;
@@ -117,7 +151,15 @@ export default function DisplayScreen() {
     const pianoMp3Query = useQuery({
         queryKey: ['display-piano-mp3', params.id, params.number],
         queryFn: async () => {
-            const response = await fetch(pianoMediaUrl(params.id, params.number ?? ''), { method: 'HEAD' });
+            const url = pianoMediaUrl(params.id, params.number ?? '');
+            logSongLoad('piano: head start', { bookId: params.id, songId: params.number ?? '', url });
+            const response = await fetch(url, { method: 'HEAD' });
+            logSongLoad('piano: head done', {
+                bookId: params.id,
+                songId: params.number ?? '',
+                ok: response.ok,
+                status: response.status,
+            });
             return response.ok;
         },
         enabled: Boolean(params.id && params.number && !songsLoading),
@@ -144,6 +186,7 @@ export default function DisplayScreen() {
         && !!source;
 
     useLayoutEffect(() => {
+        logSongLoad('screen: layout effect');
         const onFocus = () => setIsDisplayScreenFocused(true);
         const onBlur = () => setIsDisplayScreenFocused(false);
         const subFocus = navigation.addListener('focus', onFocus);
@@ -176,6 +219,10 @@ export default function DisplayScreen() {
         musicSheetRef.current?.toggle();
     }, []);
 
+    const handleBack = useCallback(() => {
+        router.back();
+    }, []);
+
     const broadcastSong = useCallback(() => {
         router.navigate({
             pathname: '/display/[id]/[number]/broadcast',
@@ -188,6 +235,9 @@ export default function DisplayScreen() {
         const shouldShowHeaderChrome = isHeaderVisible;
         const options = {
             title: '',
+            // Re-assert this whenever header options are applied. A later setOptions
+            // must not let a song change fall back to the stack push.
+            animation: 'none' as const,
             headerShown: keepsStaticHeaderSlot ? true : isHeaderVisible,
             headerTransparent: keepsStaticHeaderSlot || isIos26OrNewer,
             headerShadowVisible: false,
@@ -203,7 +253,7 @@ export default function DisplayScreen() {
         return {
             ...options,
             headerLeft: () => shouldShowHeaderChrome ? (
-                <TouchableOpacity hitSlop={10} onPress={() => router.back()}>
+                <TouchableOpacity hitSlop={10} onPress={handleBack}>
                     <Ionicons
                         name="chevron-back"
                         size={24}
@@ -240,6 +290,7 @@ export default function DisplayScreen() {
     }, [
         broadcastSong,
         context?.broadcastingToken,
+        handleBack,
         handleMusicPress,
         isHeaderVisible,
         isIos26OrNewer,
@@ -396,6 +447,12 @@ export default function DisplayScreen() {
         viewerRef.current?.scrollToTop();
     }, []);
 
+    logSongLoad('screen: render return', {
+        n: renderNumber,
+        branch: source ? 'viewer' : 'spinner',
+        hasPiano,
+    });
+
     return (
         <View style={styles.container}>
             <Stack.Screen options={headerOptions} />
@@ -407,7 +464,7 @@ export default function DisplayScreen() {
                     hasBroadcasting={!!context?.broadcastingToken}
                     bookId={params.id}
                     songId={params.number ?? ''}
-                    onBack={() => router.back()}
+                    onBack={handleBack}
                     onMusicPress={handleMusicPress}
                     onBroadcast={broadcastSong}
                     onReportIssuePress={openReportIssuePrompt}

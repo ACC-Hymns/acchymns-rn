@@ -36,17 +36,6 @@ import {
     syncEcampBannerDismissForSongKey,
 } from '@/scripts/ecampBannerDismiss';
 
-const LOG_PREFIX = '[ECAMP Subscribe]';
-
-function logHook(message: string, details?: Record<string, unknown>) {
-    if (details) {
-        console.log(LOG_PREFIX, message, details);
-        return;
-    }
-
-    console.log(LOG_PREFIX, message);
-}
-
 export type EcampSongRoute = {
     bookId: string;
     number: string;
@@ -109,16 +98,6 @@ export function useEcampDisplayState() {
     }, [songKey]);
 
     const handleDisplayUpdate = useCallback((state: EcampDisplayState | null) => {
-        logHook('hook received display update', {
-            state: state
-                ? {
-                    songNumber: state.songNumber,
-                    bookMedium: state.bookMedium,
-                    key: ecampDisplayStateKey(state),
-                }
-                : null,
-        });
-
         if (state === null) {
             setDisplay(null);
             return;
@@ -127,16 +106,9 @@ export function useEcampDisplayState() {
         setDisplay((previous) => {
             const merged = mergeEcampDisplayState(previous, state);
             if (ecampDisplayStatesEqual(previous, merged)) {
-                logHook('hook display unchanged after merge', {
-                    key: ecampDisplayStateKey(merged),
-                });
                 return previous;
             }
 
-            logHook('hook display updated', {
-                previousKey: ecampDisplayStateKey(previous),
-                nextKey: ecampDisplayStateKey(merged),
-            });
             return merged;
         });
     }, []);
@@ -184,44 +156,26 @@ export function useEcampDisplayState() {
     }, [book, context?.BOOK_DATA, display, pathname, routeParams, songRoute]);
 
     useEffect(() => {
-        logHook('hook mount/update', {
-            bannerEnabled,
-            routeHidden,
-            pathname,
-            displayKey,
-        });
-    }, [bannerEnabled, displayKey, pathname, routeHidden]);
-
-    useEffect(() => {
         if (!bannerEnabled) {
-            logHook('subscription not started, banner disabled');
             return;
         }
 
-        logHook('starting MQTT subscription');
         let releaseSubscription: (() => void) | undefined;
         let cancelled = false;
 
         startEcampDisplaySubscription()
             .then((release) => {
                 if (cancelled) {
-                    logHook('subscription started after unmount, releasing immediately');
                     release();
                     return;
                 }
                 releaseSubscription = release;
-                logHook('subscription started');
             })
-            .catch((error) => {
-                logHook('subscription start failed', {
-                    error: error instanceof Error ? error.message : String(error),
-                });
-            });
+            .catch(() => {});
 
         return () => {
             cancelled = true;
             if (releaseSubscription) {
-                logHook('releasing MQTT subscription');
                 releaseSubscription();
             }
         };
@@ -229,11 +183,9 @@ export function useEcampDisplayState() {
 
     useEffect(() => {
         if (!bannerEnabled) {
-            logHook('state listener not registered, banner disabled');
             return;
         }
 
-        logHook('registering state listener');
         return subscribeEcampDisplayState(handleDisplayUpdate);
     }, [bannerEnabled, handleDisplayUpdate]);
 

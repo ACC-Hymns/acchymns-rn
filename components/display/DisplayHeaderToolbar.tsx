@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Stack } from 'expo-router';
 import { Colors } from '@/constants/Colors';
 import { useDisplayMoreMenu } from '@/hooks/useDisplayMoreMenu';
+import { logSongLoad } from '@/scripts/songLoadLog';
 
 export type DisplayHeaderToolbarProps = {
     isHeaderVisible: boolean;
@@ -16,7 +17,7 @@ export type DisplayHeaderToolbarProps = {
     onReportIssuePress: () => void;
 };
 
-export function DisplayHeaderToolbar({
+export const DisplayHeaderToolbar = memo(function DisplayHeaderToolbar({
     isHeaderVisible,
     theme,
     songNotesCount,
@@ -28,6 +29,7 @@ export function DisplayHeaderToolbar({
     onBroadcast,
     onReportIssuePress,
 }: DisplayHeaderToolbarProps) {
+    logSongLoad('toolbar: render', { bookId, songId, songNotesCount, isHeaderVisible });
     const iconColor = Colors[theme].icon;
     const hidden = !isHeaderVisible;
     const {
@@ -85,4 +87,4 @@ export function DisplayHeaderToolbar({
             </Stack.Toolbar>
         </>
     );
-}
+});

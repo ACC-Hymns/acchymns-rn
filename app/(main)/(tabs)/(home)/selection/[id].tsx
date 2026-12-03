@@ -13,6 +13,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { getKeypadColumns, getKeypadGridWidth } from '@/scripts/keypadGrid';
 import { useEcampBannerScrollContentInset } from '@/hooks/useEcampBannerScrollContentInset';
+import { logSongLoad } from '@/scripts/songLoadLog';
 
 const SONG_NUMBER_ITEM_SIZE = 60;
 const SONG_NUMBER_ITEM_MARGIN = 6;
@@ -119,7 +120,7 @@ export default function SelectionScreen() {
                                                 alignItems: 'center',
                                             }}
                                             onPress={() => {
-                                                // check if im already navigating
+                                                logSongLoad('tap', { bookId: book.name.short, songId: item, list: 'numbers' });
                                                 router.navigate({ pathname: '/display/[id]/[number]', params: { id: book.name.short, number: item } });
                                             }}
                                         >
@@ -237,7 +238,7 @@ export default function SelectionScreen() {
                                                                         alignItems: 'center',
                                                                     }}
                                                                     onPress={() => {
-                                                                        // check if im already navigating
+                                                                        logSongLoad('tap', { bookId: book.name.short, songId: number, list: 'range' });
                                                                         router.navigate({ pathname: '/display/[id]/[number]', params: { id: book.name.short, number: number } });
                                                                     }}
                                                                 >
@@ -293,6 +294,7 @@ export default function SelectionScreen() {
 
                                             onPress={() => {
                                                 if (isNavigating) return;
+                                                logSongLoad('tap', { bookId: book.name.short, songId: item, list: 'alphabetical-legacy' });
                                                 router.push({ pathname: '/display/[id]/[number]', params: { id: book.name.short, number: item } });
                                                 setIsNavigating(true);
                                                 setTimeout(() => setIsNavigating(false), 400); // or after navigation completes
@@ -325,6 +327,7 @@ export default function SelectionScreen() {
                                             key={number}
                                             onPress={() => {
                                                 if (isNavigating) return;
+                                                logSongLoad('tap', { bookId: book.name.short, songId: number, list: 'alphabetical' });
                                                 router.push({
                                                     pathname: '/display/[id]/[number]',
                                                     params: { id: book.name.short, number }
@@ -415,6 +418,7 @@ export default function SelectionScreen() {
                                                                 key={song.number}
                                                                 onPress={() => {
                                                                     if (isNavigating) return;
+                                                                    logSongLoad('tap', { bookId: book.name.short, songId: song.number, list: 'topical' });
                                                                     router.push({
                                                                         pathname: '/display/[id]/[number]',
                                                                         params: { id: book.name.short, number: song.number }

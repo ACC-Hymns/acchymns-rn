@@ -9,6 +9,7 @@ import {
     scale,
 } from 'pdf-lib';
 import type { SongDocumentSource } from '@/scripts/song-document';
+import { logSongLoad } from '@/scripts/songLoadLog';
 
 const CACHE_DIRECTORY_NAME = 'sheet-music-pdf';
 const SHEET_MUSIC_PDF_CACHE_VERSION = 2;
@@ -369,7 +370,16 @@ export async function resolveSheetMusicPdf(
     source: SongDocumentSource,
 ): Promise<SheetMusicPdfResult> {
     const started = Date.now();
+    logSongLoad('pdf: resolve start', {
+        songId: source.songId,
+        kind: source.kind,
+        fileUri: source.fileUri,
+    });
     if (source.kind === 'pdf') {
+        logSongLoad('pdf: use source file', {
+            songId: source.songId,
+            fileUri: source.fileUri,
+        });
         return {
             uri: source.fileUri,
             cache: 'source',
@@ -382,10 +392,22 @@ export async function resolveSheetMusicPdf(
     const pdfFile = new File(directory, `${id}.pdf`);
     const metaFile = new File(directory, `${id}.json`);
     const imageFile = new File(source.fileUri);
+    logSongLoad('pdf: read source info', { songId: source.songId });
     const info = imageFile.info();
+    logSongLoad('pdf: source info ready', {
+        songId: source.songId,
+        exists: imageFile.exists,
+        size: info.size ?? null,
+    });
     const meta = await readCacheMeta(metaFile);
+    logSongLoad('pdf: cache meta ready', {
+        songId: source.songId,
+        pdfExists: pdfFile.exists,
+        fresh: isSheetMusicPdfCacheFresh(meta, info),
+    });
 
     if (pdfFile.exists && isSheetMusicPdfCacheFresh(meta, info)) {
+        logSongLoad('pdf: cache hit', { songId: source.songId, uri: pdfFile.uri });
         return {
             uri: pdfFile.uri,
             cache: 'hit',
@@ -393,7 +415,9 @@ export async function resolveSheetMusicPdf(
         };
     }
 
+    logSongLoad('pdf: cache miss, convert start', { songId: source.songId });
     await writeCachedPdf(source, info);
+    logSongLoad('pdf: convert done', { songId: source.songId, uri: pdfFile.uri });
     return {
         uri: pdfFile.uri,
         cache: 'miss',

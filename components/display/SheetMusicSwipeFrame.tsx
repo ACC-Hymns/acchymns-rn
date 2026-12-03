@@ -85,6 +85,10 @@ export function SheetMusicSwipeFrame({
             .minPointers(1)
             .maxPointers(1)
             .enabled(isZoomedOut)
+            // Stay inactive until the drag is clearly horizontal, so taps and the
+            // sheet's buttons still receive the press (including the opacity change).
+            .activeOffsetX([-24, 24])
+            .failOffsetY([-20, 20])
             .onUpdate((event) => {
                 'worklet';
                 if (event.translationX > 0) {

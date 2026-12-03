@@ -1,8 +1,42 @@
 import { useCallback, useMemo } from 'react';
-import { router } from 'expo-router';
+import { useNavigation } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SongList } from '@/constants/types';
 import type { SheetMusicSwipeDirection } from '@/components/display/sheet-music-viewer-types';
+
+type SongNavigation = {
+    setParams: (params: { number: string }) => void;
+    getParent: () => SongNavigation | undefined;
+    getState: () => {
+        index: number;
+        routes: { params?: object }[];
+    };
+};
+
+function routeOwnsSongParams(params: object | undefined): boolean {
+    if (!params) return false;
+    return 'number' in params || 'id' in params;
+}
+
+/**
+ * Update the song number on the current screen instead of replacing the route.
+ * `router.replace` inserts a new stack screen, and on iPad that still plays the
+ * system push (and its dimming view) even when a nested screen asked for none.
+ */
+function setSongNumber(navigation: SongNavigation, number: string) {
+    navigation.setParams({ number });
+    const seen = new Set<SongNavigation>();
+    let parent = navigation.getParent();
+    while (parent && !seen.has(parent)) {
+        seen.add(parent);
+        const state = parent.getState();
+        const route = state.routes[state.index];
+        if (routeOwnsSongParams(route?.params)) {
+            parent.setParams({ number });
+        }
+        parent = parent.getParent();
+    }
+}
 
 type UseDisplaySongNavigationArgs = {
     bookId: string;
@@ -11,10 +45,10 @@ type UseDisplaySongNavigationArgs = {
 };
 
 export function useDisplaySongNavigation({
-    bookId,
     songNumber,
     songs,
 }: UseDisplaySongNavigationArgs) {
+    const navigation = useNavigation() as unknown as SongNavigation;
     const songNumbers = useMemo(
         () => Object.keys(songs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
         [songs],
@@ -32,11 +66,8 @@ export function useDisplaySongNavigation({
             : undefined;
 
     const goToSong = useCallback((number: string) => {
-        router.replace({
-            pathname: '/display/[id]/[number]',
-            params: { id: bookId, number },
-        });
-    }, [bookId]);
+        setSongNumber(navigation, number);
+    }, [navigation]);
 
     const goToPrevious = useCallback(() => {
         if (!previousSongNumber) return;

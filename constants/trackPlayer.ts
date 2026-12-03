@@ -33,7 +33,13 @@ const PLAYBACK_AUDIO_MODE = {
     interruptionMode: 'doNotMix',
 } as const;
 
-const PIANO_PLAYER_OPTIONS = { updateInterval: 250, keepAudioSessionActive: true } as const;
+const PIANO_PLAYER_OPTIONS = {
+    updateInterval: 250,
+    keepAudioSessionActive: true,
+    // A zero buffer is honored as "buffer nothing" on some iPadOS builds, so the
+    // stream never becomes ready. Ask for a real forward buffer instead.
+    preferredForwardBufferDuration: 20,
+} as const;
 
 let playbackAudioReady: Promise<void> | null = null;
 let playbackEventsAttached = false;
@@ -202,8 +208,10 @@ function bindPianoSource(track: MediaItem): void {
         return;
     }
     if (!pianoPlayer) {
+        const source = { uri: url };
         logPlayback('piano: create player', { url, mediaId: pianoMediaId });
-        pianoPlayer = createAudioPlayer({ uri: url }, PIANO_PLAYER_OPTIONS);
+        pianoPlayer = createAudioPlayer(source, PIANO_PLAYER_OPTIONS);
+        logPlayback('piano: player created', { url, mediaId: pianoMediaId });
         pianoPlayer.addListener('playbackStatusUpdate', onPianoStatus);
     } else {
         logPlayback('piano: replace source', { url, mediaId: pianoMediaId, ...pianoSnapshot() });
@@ -397,9 +405,18 @@ export async function loadPianoTrack(
         title: track.title ?? null,
     });
     await ensurePlaybackAudio();
-    if (requestedTrack?.mediaId === track.mediaId) {
-        bindPianoSource(track);
+    if (!isCurrent()) {
+        logPlayback('load: cancelled before bind', { mediaId: track.mediaId ?? null });
+        return;
     }
+    // Yield so the hymn document can commit before the native player is built.
+    // Constructing it on the same turn as the song query blocks the screen on iPad.
+    await delay(0);
+    if (!isCurrent()) {
+        logPlayback('load: cancelled before bind', { mediaId: track.mediaId ?? null });
+        return;
+    }
+    bindPianoSource(track);
     for (let attempt = 0; attempt < 12; attempt++) {
         if (!isCurrent()) {
             logPlayback('load: cancelled', { attempt, mediaId: track.mediaId ?? null, ...playbackSnapshot() });
