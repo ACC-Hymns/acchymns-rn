@@ -7,7 +7,7 @@ import { logSongLoad } from '@/scripts/songLoadLog';
 export type DisplayHeaderToolbarProps = {
     isHeaderVisible: boolean;
     theme: 'light' | 'dark';
-    songNotesCount: number;
+    showMusicButton: boolean;
     hasBroadcasting: boolean;
     bookId: string;
     songId: string;
@@ -20,7 +20,7 @@ export type DisplayHeaderToolbarProps = {
 export const DisplayHeaderToolbar = memo(function DisplayHeaderToolbar({
     isHeaderVisible,
     theme,
-    songNotesCount,
+    showMusicButton,
     hasBroadcasting,
     bookId,
     songId,
@@ -29,7 +29,7 @@ export const DisplayHeaderToolbar = memo(function DisplayHeaderToolbar({
     onBroadcast,
     onReportIssuePress,
 }: DisplayHeaderToolbarProps) {
-    logSongLoad('toolbar: render', { bookId, songId, songNotesCount, isHeaderVisible });
+    logSongLoad('toolbar: render', { bookId, songId, showMusicButton, isHeaderVisible });
     const iconColor = Colors[theme].icon;
     const hidden = !isHeaderVisible;
     const {
@@ -54,7 +54,7 @@ export const DisplayHeaderToolbar = memo(function DisplayHeaderToolbar({
                 <Stack.Toolbar.Button
                     icon="music.quarternote.3"
                     onPress={onMusicPress}
-                    hidden={hidden || songNotesCount === 0}
+                    hidden={hidden || !showMusicButton}
                     tintColor={iconColor}
                 />
                 <Stack.Toolbar.Button

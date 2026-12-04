@@ -170,6 +170,15 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                 ? pianoSeekOverride
                 : piano.position;
         const canSeekPiano = pianoDuration > 0;
+        const hasStartingNotes = songNotes.length > 0;
+        const availableSegments = [
+            ...(hasStartingNotes ? [i18n.t('notes')] : []),
+            ...(hasPiano ? [i18n.t('piano')] : []),
+        ];
+        const musicSegments = availableSegments.length > 0 ? availableSegments : [i18n.t('notes')];
+        const activeSegmentIndex = Math.min(selectedIndex, musicSegments.length - 1);
+        const showingNotes = activeSegmentIndex === 0 && (hasStartingNotes || !hasPiano);
+        const showingPiano = hasPiano && activeSegmentIndex === (hasStartingNotes ? 1 : 0);
 
         const musicSheetSnapPoints = useMemo(() => {
             if (Platform.OS !== 'android') {
@@ -379,18 +388,18 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                         <View style={styles.sheetContent}>
                             <SegmentedControl
                                 style={{
-                                    width: hasPiano ? 300 : 100,
+                                    width: musicSegments.length > 1 ? 300 : 100,
                                     height: 32,
                                 }}
                                 appearance={theme}
-                                selectedIndex={selectedIndex}
-                                values={hasPiano ? [i18n.t('notes'), i18n.t('piano')] : [i18n.t('notes')]}
+                                selectedIndex={activeSegmentIndex}
+                                values={musicSegments}
                                 onChange={(event) => {
                                     onSelectedIndexChange(event.nativeEvent.selectedSegmentIndex);
                                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                                 }}
                             />
-                            {selectedIndex === 0 ? (
+                            {showingNotes ? (
                                 <View style={styles.notesTab}>
                                     <View style={styles.noteButton}>
                                         <NoteButton
@@ -416,7 +425,7 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                                     ))}
                                 </View>
                             ) : null}
-                            {selectedIndex === 1 ? (
+                            {showingPiano ? (
                                 <View style={styles.pianoTab}>
                                     <TouchableOpacity
                                         style={{ marginTop: 8 }}

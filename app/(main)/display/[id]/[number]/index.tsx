@@ -148,23 +148,32 @@ export default function DisplayScreen() {
         setShowBackToTop(false);
     }
 
+    const hasStartingNotes = songNotes.length > 0;
     const pianoMp3Query = useQuery({
         queryKey: ['display-piano-mp3', params.id, params.number],
         queryFn: async () => {
             const url = pianoMediaUrl(params.id, params.number ?? '');
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 2000);
             logSongLoad('piano: head start', { bookId: params.id, songId: params.number ?? '', url });
-            const response = await fetch(url, { method: 'HEAD' });
-            logSongLoad('piano: head done', {
-                bookId: params.id,
-                songId: params.number ?? '',
-                ok: response.ok,
-                status: response.status,
-            });
-            return response.ok;
+            try {
+                const response = await fetch(url, { method: 'HEAD', signal: controller.signal });
+                logSongLoad('piano: head done', {
+                    bookId: params.id,
+                    songId: params.number ?? '',
+                    ok: response.ok,
+                    status: response.status,
+                });
+                return response.ok;
+            } finally {
+                clearTimeout(timeoutId);
+            }
         },
-        enabled: Boolean(params.id && params.number && !songsLoading),
+        enabled: Boolean(params.id && params.number),
+        retry: false,
     });
     const hasPiano = pianoMp3Query.data === true;
+    const showMusicButton = hasStartingNotes || hasPiano;
     const ecampBannerBottomInset = getEcampBannerBottomInset(insets, {
         isTabRoute: false,
         mediaAccessoryVisible: false,
@@ -263,7 +272,7 @@ export default function DisplayScreen() {
             ) : null,
             headerRight: () => shouldShowHeaderChrome ? (
                 <View style={styles.legacyHeaderRight}>
-                    {songNotes.length > 0 ? (
+                    {showMusicButton ? (
                         <TouchableOpacity
                             onPress={handleMusicPress}
                             hitSlop={{ top: 14, bottom: 14, left: 18, right: 18 }}
@@ -297,7 +306,7 @@ export default function DisplayScreen() {
         openReportIssuePrompt,
         params.id,
         params.number,
-        songNotes.length,
+        showMusicButton,
         styles.legacyHeaderRight,
         theme,
     ]);
@@ -460,7 +469,7 @@ export default function DisplayScreen() {
                 <DisplayHeaderToolbar
                     isHeaderVisible={isHeaderVisible}
                     theme={theme}
-                    songNotesCount={songNotes.length}
+                    showMusicButton={showMusicButton}
                     hasBroadcasting={!!context?.broadcastingToken}
                     bookId={params.id}
                     songId={params.number ?? ''}
