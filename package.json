@@ -133,6 +133,7 @@
     "@babel/core": "^7.29.7",
     "@babel/plugin-transform-class-static-block": "^7.27.1",
     "@react-native/jest-preset": "0.88.1",
+    "@testing-library/react-native": "^14.1.1",
     "@types/base-64": "^1.0.2",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
@@ -141,6 +142,7 @@
     "jest": "^30",
     "jest-expo": "~58.0.16",
     "react-native-svg-transformer": "^1.5.1",
+    "react-test-renderer": "19.3.0",
     "typescript": "~6.0.3"
   },
   "private": true,

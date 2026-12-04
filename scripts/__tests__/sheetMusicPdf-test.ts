@@ -20,6 +20,14 @@ const PNG_1X1 = Uint8Array.from(Buffer.from(
 
 const CACHED = { sourceSize: 1200, sourceModificationTime: 50, version: 2 };
 
+beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+});
+
+afterAll(() => {
+    jest.restoreAllMocks();
+});
+
 describe('isSheetMusicPdfCacheFresh', () => {
     it('matches a cached image with the same size and modification time', () => {
         expect(isSheetMusicPdfCacheFresh(
