@@ -1,8 +1,7 @@
 diff --git a/node_modules/@kishannareshpal/expo-pdf/android/src/main/java/com/kishannareshpal/expopdf/KJExpoPdfModule.kt b/node_modules/@kishannareshpal/expo-pdf/android/src/main/java/com/kishannareshpal/expopdf/KJExpoPdfModule.kt
-index 53d4be0..6ed1b47 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/android/src/main/java/com/kishannareshpal/expopdf/KJExpoPdfModule.kt
 +++ b/node_modules/@kishannareshpal/expo-pdf/android/src/main/java/com/kishannareshpal/expopdf/KJExpoPdfModule.kt
-@@ -22,7 +22,7 @@ class KJExpoPdfModule : Module() {
+@@ -22,7 +22,7 @@
      // Enables the module to be used as a native view. Definition components that are accepted as part of
      // the view definition: Prop, Events.
      View(KJExpoPdfView::class) {
@@ -11,7 +10,7 @@ index 53d4be0..6ed1b47 100644
  
        Prop("uri") { view: KJExpoPdfView, uri: String? ->
          view.setUri(uri)
-@@ -63,6 +63,18 @@ class KJExpoPdfModule : Module() {
+@@ -63,6 +63,18 @@
        Prop("autoScale") { view: KJExpoPdfView, enabled: Boolean? ->
           view.setAutoScaleEnabled(enabled)
        }
@@ -31,10 +30,9 @@ index 53d4be0..6ed1b47 100644
    }
  }
 diff --git a/node_modules/@kishannareshpal/expo-pdf/android/src/main/java/com/kishannareshpal/expopdf/KJExpoPdfView.kt b/node_modules/@kishannareshpal/expo-pdf/android/src/main/java/com/kishannareshpal/expopdf/KJExpoPdfView.kt
-index c0ff861..559e22e 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/android/src/main/java/com/kishannareshpal/expopdf/KJExpoPdfView.kt
 +++ b/node_modules/@kishannareshpal/expo-pdf/android/src/main/java/com/kishannareshpal/expopdf/KJExpoPdfView.kt
-@@ -28,6 +28,7 @@ class KJExpoPdfView(context: Context, appContext: AppContext) : ExpoView(context
+@@ -28,6 +28,7 @@
    private val onLoadComplete by EventDispatcher()
    private val onPageChanged by EventDispatcher()
    private val onError by EventDispatcher()
@@ -42,7 +40,7 @@ index c0ff861..559e22e 100644
  
    internal enum class ErrorCode(val code: String) {
      invalidUri("invalid_uri"),
-@@ -46,6 +47,7 @@ class KJExpoPdfView(context: Context, appContext: AppContext) : ExpoView(context
+@@ -46,6 +47,7 @@
    private var fitMode: FitMode = DEFAULT_FIT_MODE
    private var autoScaleEnabled: Boolean = DEFAULT_AUTO_SCALE_ENABLED
    private var isPageColorInverted: Boolean = DEFAULT_PAGE_COLOR_INVERTED_ENABLED
@@ -50,7 +48,7 @@ index c0ff861..559e22e 100644
  
    internal val pdfView = PDFView(context, null).apply {
      layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
-@@ -129,6 +131,7 @@ class KJExpoPdfView(context: Context, appContext: AppContext) : ExpoView(context
+@@ -129,6 +131,7 @@
      if (!this.pdfView.isRecycled) {
        this.pdfView.recycle()
      }
@@ -58,7 +56,7 @@ index c0ff861..559e22e 100644
  
      val currentUri = this.uri ?: return
  
-@@ -153,6 +156,7 @@ class KJExpoPdfView(context: Context, appContext: AppContext) : ExpoView(context
+@@ -153,6 +156,7 @@
        .nightMode(this.isPageColorInverted)
        .spacing(this.pageGap)
        .autoCenterOnResize(this.autoScaleEnabled)
@@ -66,7 +64,7 @@ index c0ff861..559e22e 100644
        .contentPadding(
          this.contentPadding.left,
          this.contentPadding.top,
-@@ -160,6 +164,9 @@ class KJExpoPdfView(context: Context, appContext: AppContext) : ExpoView(context
+@@ -160,6 +164,9 @@
          this.contentPadding.bottom
        )
        .onLoad { pageCount ->
@@ -76,7 +74,7 @@ index c0ff861..559e22e 100644
          this.onLoadComplete(
            mapOf(
              "pageCount" to pageCount
-@@ -174,6 +181,9 @@ class KJExpoPdfView(context: Context, appContext: AppContext) : ExpoView(context
+@@ -174,6 +181,9 @@
            )
          )
        }
@@ -86,10 +84,13 @@ index c0ff861..559e22e 100644
  
      post {
        pdfBuilder
-@@ -205,6 +215,70 @@ class KJExpoPdfView(context: Context, appContext: AppContext) : ExpoView(context
-     }
-   }
- 
+@@ -202,9 +212,85 @@
+           }
+         }
+         .load()
++    }
++  }
++
 +  fun scrollToTop(animated: Boolean) {
 +    if (!this.isDocumentLoaded || this.pdfView.isRecycled) {
 +      return
@@ -103,14 +104,16 @@ index c0ff861..559e22e 100644
 +      return mapOf(
 +        "x" to 0.0,
 +        "y" to 0.0,
-+        "atTop" to true
++        "atTop" to true,
++        "zoomedOut" to true
 +      )
 +    }
 +
 +    return mapOf(
 +      "x" to this.pdfView.currentXOffset.toDouble(),
 +      "y" to this.pdfView.currentYOffset.toDouble(),
-+      "atTop" to this.isAtTop()
++      "atTop" to this.isAtTop(),
++      "zoomedOut" to this.isZoomedOut()
 +    )
 +  }
 +
@@ -124,10 +127,10 @@ index c0ff861..559e22e 100644
 +      this.pdfView.moveTo(x.toFloat(), y.toFloat())
 +    } else {
 +      this.pdfView.moveTo(x.toFloat(), y.toFloat())
-+    }
+     }
 +    this.emitScrollEvent()
-+  }
-+
+   }
+ 
 +  private fun isAtTop(): Boolean {
 +    if (!this.isDocumentLoaded || this.pdfView.isRecycled) {
 +      return true
@@ -140,6 +143,15 @@ index c0ff861..559e22e 100644
 +    }
 +  }
 +
++  private fun isZoomedOut(): Boolean {
++    if (!this.isDocumentLoaded || this.pdfView.isRecycled) {
++      return true
++    }
++
++    // Zoom 1 is the fitted page. A small margin avoids treating float noise as zoomed in.
++    return this.pdfView.zoom <= this.pdfView.minZoom + 0.02f
++  }
++
 +  private fun emitScrollEvent() {
 +    if (!this.isDocumentLoaded || this.pdfView.isRecycled) {
 +      return
@@ -149,7 +161,8 @@ index c0ff861..559e22e 100644
 +      mapOf(
 +        "x" to this.pdfView.currentXOffset.toDouble(),
 +        "y" to this.pdfView.currentYOffset.toDouble(),
-+        "atTop" to this.isAtTop()
++        "atTop" to this.isAtTop(),
++        "zoomedOut" to this.isZoomedOut()
 +      )
 +    )
 +  }
@@ -158,7 +171,6 @@ index c0ff861..559e22e 100644
      super.onAttachedToWindow()
  
 diff --git a/node_modules/@kishannareshpal/expo-pdf/build/index.d.ts b/node_modules/@kishannareshpal/expo-pdf/build/index.d.ts
-index b689d40..166b529 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/build/index.d.ts
 +++ b/node_modules/@kishannareshpal/expo-pdf/build/index.d.ts
 @@ -1,4 +1,4 @@
@@ -170,7 +182,6 @@ index b689d40..166b529 100644
 \ No newline at end of file
 +//# sourceMappingURL=index.d.ts.map
 diff --git a/node_modules/@kishannareshpal/expo-pdf/build/index.js b/node_modules/@kishannareshpal/expo-pdf/build/index.js
-index 6033b5b..8a59069 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/build/index.js
 +++ b/node_modules/@kishannareshpal/expo-pdf/build/index.js
 @@ -2,4 +2,4 @@
@@ -181,7 +192,6 @@ index 6033b5b..8a59069 100644
 \ No newline at end of file
 +//# sourceMappingURL=index.js.map
 diff --git a/node_modules/@kishannareshpal/expo-pdf/build/pdf-view.d.ts b/node_modules/@kishannareshpal/expo-pdf/build/pdf-view.d.ts
-index 43d4a70..c27e703 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/build/pdf-view.d.ts
 +++ b/node_modules/@kishannareshpal/expo-pdf/build/pdf-view.d.ts
 @@ -1,5 +1,5 @@
@@ -191,7 +201,7 @@ index 43d4a70..c27e703 100644
  import { ViewProps } from 'react-native';
  type BaseProps = ViewProps & {
      /**
-@@ -60,11 +60,17 @@ type BaseProps = ViewProps & {
+@@ -60,11 +60,17 @@
       */
      pageColorInverted?: boolean;
  };
@@ -213,10 +223,9 @@ index 43d4a70..c27e703 100644
 \ No newline at end of file
 +//# sourceMappingURL=pdf-view.d.ts.map
 diff --git a/node_modules/@kishannareshpal/expo-pdf/build/pdf-view.js b/node_modules/@kishannareshpal/expo-pdf/build/pdf-view.js
-index 28d2b99..d8d731c 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/build/pdf-view.js
 +++ b/node_modules/@kishannareshpal/expo-pdf/build/pdf-view.js
-@@ -3,12 +3,12 @@ import * as React from 'react';
+@@ -3,12 +3,12 @@
  import { StyleSheet } from 'react-native';
  import { forwardNativeEventTo } from './utils';
  const NativePdfView = requireNativeView('KJExpoPdf');
@@ -235,10 +244,9 @@ index 28d2b99..d8d731c 100644
 \ No newline at end of file
 +//# sourceMappingURL=pdf-view.js.map
 diff --git a/node_modules/@kishannareshpal/expo-pdf/build/types.d.ts b/node_modules/@kishannareshpal/expo-pdf/build/types.d.ts
-index 7cfd59f..8a21061 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/build/types.d.ts
 +++ b/node_modules/@kishannareshpal/expo-pdf/build/types.d.ts
-@@ -5,6 +5,12 @@ export type OnPageChangedEventPayload = {
+@@ -5,6 +5,14 @@
      pageIndex: number;
      pageCount: number;
  };
@@ -246,12 +254,14 @@ index 7cfd59f..8a21061 100644
 +    x: number;
 +    y: number;
 +    atTop: boolean;
++    /** True when the page is at its fitted scale. Pinch zoom raises this to false. */
++    zoomedOut: boolean;
 +};
 +export type ScrollOffset = OnScrollEventPayload;
  export type ErrorCode = 'invalid_uri' | 'invalid_document' | 'password_required' | 'password_incorrect';
  export type OnErrorEventPayload = {
      code: ErrorCode;
-@@ -17,4 +23,4 @@ export type ContentPadding = {
+@@ -17,4 +25,4 @@
      left?: number;
  };
  export type FitMode = 'width' | 'height' | 'both';
@@ -259,10 +269,9 @@ index 7cfd59f..8a21061 100644
 \ No newline at end of file
 +//# sourceMappingURL=types.d.ts.map
 diff --git a/node_modules/@kishannareshpal/expo-pdf/build/types.js b/node_modules/@kishannareshpal/expo-pdf/build/types.js
-index 718fd38..f4cbd27 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/build/types.js
 +++ b/node_modules/@kishannareshpal/expo-pdf/build/types.js
-@@ -1,2 +1,26 @@
+@@ -1,2 +1,28 @@
 -export {};
 -//# sourceMappingURL=types.js.map
 \ No newline at end of file
@@ -277,6 +286,8 @@ index 718fd38..f4cbd27 100644
 +    x: number;
 +    y: number;
 +    atTop: boolean;
++    /** True when the page is at its fitted scale. Pinch zoom raises this to false. */
++    zoomedOut: boolean;
 +};
 +export type ScrollOffset = OnScrollEventPayload;
 +export type ErrorCode = 'invalid_uri' | 'invalid_document' | 'password_required' | 'password_incorrect';
@@ -293,10 +304,9 @@ index 718fd38..f4cbd27 100644
 +export type FitMode = 'width' | 'height' | 'both';
 +//# sourceMappingURL=types.js.map
 diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfModule.swift b/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfModule.swift
-index 80acd41..39d5953 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfModule.swift
 +++ b/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfModule.swift
-@@ -13,7 +13,7 @@ public class KJExpoPdfModule: Module {
+@@ -13,7 +13,7 @@
      // Enables the module to be used as a native view. Definition components that are accepted as part of the
      // view definition: Prop, Events.
      View(KJExpoPdfView.self) {
@@ -305,7 +315,7 @@ index 80acd41..39d5953 100644
  
        Prop("uri") { (view: KJExpoPdfView, uri: String) in
          view.setUri(uri)
-@@ -54,6 +54,18 @@ public class KJExpoPdfModule: Module {
+@@ -54,6 +54,18 @@
        Prop("autoScale") { (view: KJExpoPdfView, enabled: Bool?) in
          view.setAutoScaleEnabled(enabled)
        }
@@ -325,10 +335,9 @@ index 80acd41..39d5953 100644
    }
  }
 diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift
-index 0012792..4d05b06 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift
 +++ b/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift
-@@ -17,6 +17,7 @@ class KJExpoPdfView: ExpoView {
+@@ -17,6 +17,7 @@
    let onLoadComplete = EventDispatcher()
    let onPageChanged = EventDispatcher()
    let onError = EventDispatcher()
@@ -336,7 +345,7 @@ index 0012792..4d05b06 100644
  
    enum ErrorCode: String, Codable {
      case invalidUri = "invalid_uri"
-@@ -29,6 +30,8 @@ class KJExpoPdfView: ExpoView {
+@@ -29,6 +30,8 @@
  
    private var lastLayoutBounds: CGRect = .zero
    private var isFirstLayoutComplete: Bool = false
@@ -345,7 +354,7 @@ index 0012792..4d05b06 100644
  
    // - MARK: Props
    private var documentURL: URL? = nil
-@@ -76,6 +79,7 @@ class KJExpoPdfView: ExpoView {
+@@ -76,6 +79,7 @@
      super.layoutSubviews()
      self.pdfView.frame = bounds
      self.lastLayoutBounds = bounds
@@ -353,7 +362,7 @@ index 0012792..4d05b06 100644
  
      // Force auto scale the document to fit the view on the intial layout by default
      // - Do not autoscale on subsequent layouts if the consumer has manually disabled it
-@@ -89,6 +93,7 @@ class KJExpoPdfView: ExpoView {
+@@ -89,6 +93,7 @@
    }
  
    deinit {
@@ -361,7 +370,7 @@ index 0012792..4d05b06 100644
      NotificationCenter.default.removeObserver(self)
    }
  
-@@ -154,6 +159,7 @@ class KJExpoPdfView: ExpoView {
+@@ -154,6 +159,7 @@
    }
  
    func setContentPadding(_ padding: UIEdgeInsets?) {
@@ -369,7 +378,7 @@ index 0012792..4d05b06 100644
      self.contentPadding = padding ?? Self.DEFAULT_CONTENT_PADDING
  
      // PDFView pageBreakMargins not only apply insets between the pages, but also around the pages
-@@ -170,7 +176,13 @@ class KJExpoPdfView: ExpoView {
+@@ -170,7 +176,13 @@
        right: padding.right - margins.right
      )
      self.pdfView.scaleToFit(
@@ -384,7 +393,7 @@ index 0012792..4d05b06 100644
    }
  
    func setFitMode(_ mode: FitMode?) {
-@@ -214,6 +226,10 @@ class KJExpoPdfView: ExpoView {
+@@ -214,6 +226,10 @@
      else { return }
      
      DispatchQueue.main.async {
@@ -395,7 +404,7 @@ index 0012792..4d05b06 100644
        self.onLoadComplete([
          "pageCount": document.pageCount
        ])
-@@ -243,8 +259,9 @@ class KJExpoPdfView: ExpoView {
+@@ -243,8 +259,9 @@
      }
      self.pdfView.document = document
  
@@ -407,7 +416,7 @@ index 0012792..4d05b06 100644
    }
  
    private func loadDocument() -> PDFDocument? {
-@@ -274,14 +291,39 @@ class KJExpoPdfView: ExpoView {
+@@ -274,14 +291,40 @@
    private func autoScale(resetScrollOffset: Bool) {
      // Dispatch async to allow PDFView to finish its initial layout
      DispatchQueue.main.async {
@@ -421,21 +430,22 @@ index 0012792..4d05b06 100644
 +        self.emitScrollEvent()
 +      }
      }
-   }
- 
++  }
++
 +  // MARK: - Scroll control
 +
 +  func scrollToTop(animated: Bool) {
 +    self.pdfView.scrollToTop(animated: animated)
 +    self.emitScrollEvent()
-+  }
-+
+   }
+ 
 +  func getScrollOffset() -> [String: Any] {
 +    let offset = self.pdfView.currentScrollOffset()
 +    return [
 +      "x": Double(offset.x),
 +      "y": Double(offset.y),
 +      "atTop": self.pdfView.isAtTop(),
++      "zoomedOut": self.isZoomedOut(),
 +    ]
 +  }
 +
@@ -447,10 +457,31 @@ index 0012792..4d05b06 100644
    private func setupListeners() {
      NotificationCenter.default.addObserver(
        self,
-@@ -298,6 +340,58 @@ class KJExpoPdfView: ExpoView {
+@@ -296,8 +339,80 @@
+       name: .PDFViewDocumentChanged,
+       object: pdfView
      )
++
++    NotificationCenter.default.addObserver(
++      self,
++      selector: #selector(handleScaleChanged),
++      name: .PDFViewScaleChanged,
++      object: pdfView
++    )
    }
  
++  @objc private func handleScaleChanged() {
++    self.emitScrollEvent()
++  }
++
++  private func isZoomedOut() -> Bool {
++    let minScale = self.pdfView.minScaleFactor
++    if minScale <= 0 {
++      return true
++    }
++    return self.pdfView.scaleFactor <= minScale * 1.02
++  }
++
 +  private func ensureScrollOffsetObservation() {
 +    guard let scrollView = self.pdfView.documentScrollView else {
 +      return
@@ -500,6 +531,7 @@ index 0012792..4d05b06 100644
 +      "x": Double(offset.x),
 +      "y": Double(offset.y),
 +      "atTop": atTop,
++      "zoomedOut": self.isZoomedOut(),
 +    ])
 +  }
 +
@@ -507,10 +539,9 @@ index 0012792..4d05b06 100644
      onError([
        "code": code.rawValue,
 diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/extensions/PdfViewExtensions.swift b/node_modules/@kishannareshpal/expo-pdf/ios/extensions/PdfViewExtensions.swift
-index eefcfda..d8c2dbf 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/ios/extensions/PdfViewExtensions.swift
 +++ b/node_modules/@kishannareshpal/expo-pdf/ios/extensions/PdfViewExtensions.swift
-@@ -9,6 +9,10 @@ import ExpoModulesCore
+@@ -9,6 +9,10 @@
  import PDFKit
  
  extension PDFView {
@@ -521,14 +552,17 @@ index eefcfda..d8c2dbf 100644
    func scaleToFit(contentPadding: UIEdgeInsets, fitMode: FitMode, resetScrollOffset: Bool = false) {
      guard let page = self.currentPage else {
        return
-@@ -52,20 +56,50 @@ extension PDFView {
+@@ -52,22 +56,52 @@
    }
  
    func applyContentPadding(_ contentPadding: UIEdgeInsets, resetScrollOffset: Bool = false) {
 -    // Iterate through the PDFView's subviews to find the scroll view
 -    if let scrollView = self.subviews.first(where: { $0 is UIScrollView }) as? UIScrollView {
 -      scrollView.contentInset = contentPadding
--
++    guard let scrollView = self.documentScrollView else {
++      return
++    }
+ 
 -      if resetScrollOffset {
 -        var offset = scrollView.contentOffset
 -        if self.displayDirection == .horizontal {
@@ -538,17 +572,13 @@ index eefcfda..d8c2dbf 100644
 -        }
 -        scrollView.contentOffset = offset
 -      }
-+    guard let scrollView = self.documentScrollView else {
-+      return
-     }
-+
 +    scrollView.contentInset = contentPadding
 +
 +    if resetScrollOffset {
 +      self.scrollToTop(animated: false)
-+    }
-+  }
-+
+     }
+   }
+ 
 +  func isAtTop(threshold: CGFloat = 4) -> Bool {
 +    guard let scrollView = self.documentScrollView else {
 +      return true
@@ -582,11 +612,12 @@ index eefcfda..d8c2dbf 100644
 +
 +  func setScrollOffset(_ offset: CGPoint, animated: Bool) {
 +    self.documentScrollView?.setContentOffset(offset, animated: animated)
-   }
- 
++  }
++
    func toggleDoubleTapToZoom(_ enabled: Bool) {
+     // Iterate through the PDFView's subviews to find the scroll view
+     for subview in self.subviews {
 diff --git a/node_modules/@kishannareshpal/expo-pdf/src/index.ts b/node_modules/@kishannareshpal/expo-pdf/src/index.ts
-index e47c369..4b8d895 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/src/index.ts
 +++ b/node_modules/@kishannareshpal/expo-pdf/src/index.ts
 @@ -1,4 +1,4 @@
@@ -596,7 +627,6 @@ index e47c369..4b8d895 100644
 +export { PdfView, PdfViewProps, PdfViewRef } from './pdf-view';
  export * from './types';
 diff --git a/node_modules/@kishannareshpal/expo-pdf/src/pdf-view.tsx b/node_modules/@kishannareshpal/expo-pdf/src/pdf-view.tsx
-index e158e4f..b99097b 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/src/pdf-view.tsx
 +++ b/node_modules/@kishannareshpal/expo-pdf/src/pdf-view.tsx
 @@ -1,7 +1,7 @@
@@ -608,7 +638,7 @@ index e158e4f..b99097b 100644
  import { NativeSyntheticEvent, StyleSheet, ViewProps } from 'react-native';
  import { forwardNativeEventTo } from './utils';
  
-@@ -98,27 +98,43 @@ type NativePdfViewProps = BaseProps & {
+@@ -98,27 +98,43 @@
    onError?: (
      event: NativeSyntheticEvent<OnErrorEventPayload>
    ) => void;
@@ -655,7 +685,7 @@ index e158e4f..b99097b 100644
        style={[styles.container, style]}
        uri={props.uri}
        doubleTapToZoom={props.doubleTapToZoom}
-@@ -133,9 +149,10 @@ export const PdfView = ({
+@@ -133,9 +149,10 @@
        onLoadComplete={forwardNativeEventTo(onLoadComplete)}
        onPageChanged={forwardNativeEventTo(onPageChanged)}
        onError={forwardNativeEventTo(onError)}
@@ -668,10 +698,9 @@ index e158e4f..b99097b 100644
  const styles = StyleSheet.create({
    container: {
 diff --git a/node_modules/@kishannareshpal/expo-pdf/src/types.ts b/node_modules/@kishannareshpal/expo-pdf/src/types.ts
-index 1f2984e..e07b3f0 100644
 --- a/node_modules/@kishannareshpal/expo-pdf/src/types.ts
 +++ b/node_modules/@kishannareshpal/expo-pdf/src/types.ts
-@@ -2,6 +2,14 @@ export type OnLoadCompleteEventPayload = { pageCount: number }
+@@ -2,6 +2,16 @@
  
  export type OnPageChangedEventPayload = { pageIndex: number, pageCount: number }
  
@@ -679,6 +708,8 @@ index 1f2984e..e07b3f0 100644
 +  x: number
 +  y: number
 +  atTop: boolean
++  /** True when the page is at its fitted scale. Pinch zoom raises this to false. */
++  zoomedOut: boolean
 +}
 +
 +export type ScrollOffset = OnScrollEventPayload

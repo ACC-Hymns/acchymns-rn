@@ -1,8 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useNavigation } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { SongList } from '@/constants/types';
-import type { SheetMusicSwipeDirection } from '@/components/display/sheet-music-viewer-types';
 
 type SongNavigation = {
     setParams: (params: { number: string }) => void;
@@ -79,18 +77,6 @@ export function useDisplaySongNavigation({
         goToSong(nextSongNumber);
     }, [goToSong, nextSongNumber]);
 
-    const handleHorizontalSwipe = useCallback((direction: SheetMusicSwipeDirection) => {
-        if (direction === 'right' && previousSongNumber) {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            goToSong(previousSongNumber);
-            return;
-        }
-        if (direction === 'left' && nextSongNumber) {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            goToSong(nextSongNumber);
-        }
-    }, [goToSong, nextSongNumber, previousSongNumber]);
-
     return {
         songNumbers,
         currentIndex,
@@ -98,6 +84,5 @@ export function useDisplaySongNavigation({
         nextSongNumber,
         goToPrevious,
         goToNext,
-        handleHorizontalSwipe,
     };
 }

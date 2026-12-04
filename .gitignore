@@ -45,3 +45,6 @@ credentials.json
 .env
 components/HymnalMoreMenu.tsx
 patches/@kishannareshpal+expo-pdf+0.3.2.patch
+
+# local cross-platform test notes
+test_plan.md

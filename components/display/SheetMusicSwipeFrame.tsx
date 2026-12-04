@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
@@ -71,11 +71,7 @@ export function SheetMusicSwipeFrame({
         transform: [{ translateX: offset.value }],
     }));
 
-    const iosGestures = useMemo(() => {
-        if (Platform.OS !== 'ios') {
-            return undefined;
-        }
-
+    const songSwipeGesture = useMemo(() => {
         function haptic() {
             'worklet';
             scheduleOnRN(Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Light);
@@ -128,23 +124,19 @@ export function SheetMusicSwipeFrame({
             });
     }, [isSwipingLeft, isSwipingRight, isZoomedOut, offset, onSwipeToNext, onSwipeToPrevious]);
 
-    const content = (
-        <Animated.View style={[iosGestures ? animatedStyle : undefined, styles.frame]}>
-            {previousSongNumber ? (
-                <SongPeekLabel number={previousSongNumber} side="left" theme={theme} />
-            ) : null}
-            {children}
-            {nextSongNumber ? (
-                <SongPeekLabel number={nextSongNumber} side="right" theme={theme} />
-            ) : null}
-        </Animated.View>
+    return (
+        <GestureDetector gesture={songSwipeGesture}>
+            <Animated.View collapsable={false} style={[animatedStyle, styles.frame]}>
+                {previousSongNumber ? (
+                    <SongPeekLabel number={previousSongNumber} side="left" theme={theme} />
+                ) : null}
+                {children}
+                {nextSongNumber ? (
+                    <SongPeekLabel number={nextSongNumber} side="right" theme={theme} />
+                ) : null}
+            </Animated.View>
+        </GestureDetector>
     );
-
-    if (iosGestures) {
-        return <GestureDetector gesture={iosGestures}>{content}</GestureDetector>;
-    }
-
-    return content;
 }
 
 const styles = StyleSheet.create({

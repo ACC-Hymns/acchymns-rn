@@ -11,7 +11,7 @@
         "@aws-sdk/client-iot": "^3.1075.0",
         "@aws-sdk/client-iot-data-plane": "^3.828.0",
         "@aws-sdk/credential-providers": "^3.828.0",
-        "@blazejkustra/react-native-alert": "^1.0.0",
+        "@blazejkustra/react-native-alert": "^1.1.1",
         "@expo/ui": "~58.1.0",
         "@futurejj/react-native-checkbox": "^1.0.4",
         "@kishannareshpal/expo-pdf": "^0.3.2",
@@ -366,7 +366,7 @@
 
     "@bcoe/v8-coverage": ["@bcoe/v8-coverage@0.2.3", "", {}, "sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw=="],
 
-    "@blazejkustra/react-native-alert": ["@blazejkustra/react-native-alert@1.0.0", "", { "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-bgvKlnhfS39vz38BSBdHk1smVME0Nf5tJEzgoQOIPpci8KuTBcOORa93B2PV3/S5a0QkR1d8nW2yw76HDj6zqQ=="],
+    "@blazejkustra/react-native-alert": ["@blazejkustra/react-native-alert@1.1.1", "", { "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-uO9SputQ2ZvNnwR13AmhBe2XlKRqkBU1TYPGS2hSf+G/C+WqZA3UUa94iRxdRtHXjtnynQ0bohhTPXxeZSiXlg=="],
 
     "@csstools/color-helpers": ["@csstools/color-helpers@5.1.0", "", {}, "sha512-S11EXWJyy0Mz5SYvRmY8nJYTFFd1LCNV+7cXyAgQtOOuzb4EsgfqDufL+9esx72/eLhsRdGZwaldu/h+E4t4BA=="],
 

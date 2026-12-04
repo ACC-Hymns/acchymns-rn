@@ -108,7 +108,6 @@ export default function DisplayScreen() {
         nextSongNumber,
         goToPrevious,
         goToNext,
-        handleHorizontalSwipe,
     } = useDisplaySongNavigation({
         bookId: params.id,
         songNumber: params.number,
@@ -180,7 +179,7 @@ export default function DisplayScreen() {
     });
     const backToTopBottom = ecampBannerVisible && !isLandscapeLayout
         ? getEcampBannerBackToTopBottom(ecampBannerBottomInset, BACK_TO_TOP_BUTTON_MARGIN_BOTTOM)
-        : BACK_TO_TOP_BUTTON_MARGIN_BOTTOM;
+        : BACK_TO_TOP_BUTTON_MARGIN_BOTTOM + (Platform.OS === 'android' ? insets.bottom : 0);
 
     const styles = useMemo(() => makeStyles(theme), [theme]);
     const contentInsets = useMemo(() => ({
@@ -506,14 +505,7 @@ export default function DisplayScreen() {
                         onToggleHeader={() => setIsHeaderVisible((visible) => !visible)}
                         onScrollPosition={({ atTop }) => setShowBackToTop(!atTop)}
                         onZoomChange={({ isZoomedOut: zoomedOut }) => {
-                            if (Platform.OS === 'ios') {
-                                setIsZoomedOut(zoomedOut);
-                            }
-                        }}
-                        onHorizontalSongSwipe={({ direction }) => {
-                            if (Platform.OS === 'android') {
-                                handleHorizontalSwipe(direction);
-                            }
+                            setIsZoomedOut(zoomedOut);
                         }}
                     />
                 </SheetMusicSwipeFrame>

@@ -1,5 +1,6 @@
 import React, { useContext, useMemo, useState } from 'react';
 import { Platform, StyleSheet, TouchableHighlight, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import Ionicons from '@react-native-vector-icons/ionicons/static'
 
@@ -14,6 +15,9 @@ import { loadHymnalSortOrder } from '@/scripts/hymnalSortStorage';
 
 const FILTER_SHEET_CHROME_HEIGHT = 170;
 const FILTER_SHEET_MAX_HEIGHT = 560;
+// The sheet's drag handle sits outside this layout, so the confirm row still
+// overlaps a 3-button navigation bar when only insets.bottom is removed.
+const ANDROID_FILTER_NAV_CLEARANCE = 16;
 const FILTER_LIST_MAX_HEIGHT_PHONE = 500;
 const FILTER_LIST_MAX_HEIGHT_PAD = 380;
 
@@ -37,7 +41,9 @@ export function DiscoverFiltersBottomSheet({
     const i18n = useI18n();
     const styles = makeStyles(theme as any);
     const { height: windowHeight } = useWindowDimensions();
+    const insets = useSafeAreaInsets();
     const isPad = Platform.OS === 'ios' && Platform.isPad;
+    const navigationBarInset = Platform.OS === 'android' ? insets.bottom : 0;
 
     const snapPoints = useMemo(() => {
         if (Platform.OS === 'android') {
@@ -51,14 +57,17 @@ export function DiscoverFiltersBottomSheet({
         if (Platform.OS === 'android') {
             return Math.min(
                 FILTER_LIST_MAX_HEIGHT_PHONE,
-                Math.floor(windowHeight * 0.5) - FILTER_SHEET_CHROME_HEIGHT,
+                Math.floor(windowHeight * 0.5)
+                    - FILTER_SHEET_CHROME_HEIGHT
+                    - navigationBarInset
+                    - ANDROID_FILTER_NAV_CLEARANCE,
             );
         }
         const heightRatio = isPad ? 0.4 : 0.55;
         const sheetHeight = Math.min(FILTER_SHEET_MAX_HEIGHT, Math.floor(windowHeight * heightRatio));
         const listCap = isPad ? FILTER_LIST_MAX_HEIGHT_PAD : FILTER_LIST_MAX_HEIGHT_PHONE;
         return Math.min(listCap, sheetHeight - FILTER_SHEET_CHROME_HEIGHT);
-    }, [windowHeight, isPad]);
+    }, [windowHeight, isPad, navigationBarInset]);
 
     /*
     if (selectedHymnals.includes(item)) {
@@ -92,6 +101,9 @@ export function DiscoverFiltersBottomSheet({
             backgroundStyle={styles.bottomSheet}
             enableDynamicSizing={false}
             snapPoints={snapPoints}
+            contentWindowInsets={
+                Platform.OS === 'android' ? { bottom: navigationBarInset } : undefined
+            }
         >
             <BottomSheetView style={styles.contentContainer}>
                 <View style={{ width: '100%' }}>

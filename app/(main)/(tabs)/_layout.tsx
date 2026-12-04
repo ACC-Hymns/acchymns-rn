@@ -277,7 +277,8 @@ export default function TabLayout() {
     return (
         <BottomAccessoryLayoutContext.Provider value={bottomAccessoryLayoutContext}>
             <NativeTabs 
-            indicatorColor={Colors[theme].primaryFaded} 
+            indicatorColor={Colors[theme].primaryFaded}
+            rippleColor={Colors[theme].tabRipple} 
             labelVisibilityMode='labeled' 
             disableTransparentOnScrollEdge={true} 
             backgroundColor={Colors[theme].settingsButton} 

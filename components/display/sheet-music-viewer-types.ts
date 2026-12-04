@@ -1,8 +1,6 @@
 import type { StyleProp, ViewStyle } from 'react-native';
 import type { SongDocumentSource } from '@/scripts/song-document';
 
-export type SheetMusicSwipeDirection = 'left' | 'right';
-
 export type SheetMusicContentInsets = {
     top: number;
     bottom: number;
@@ -24,5 +22,4 @@ export type SheetMusicViewerProps = {
     onToggleHeader: () => void;
     onScrollPosition: (payload: { atTop: boolean }) => void;
     onZoomChange: (payload: { isZoomedOut: boolean }) => void;
-    onHorizontalSongSwipe: (payload: { direction: SheetMusicSwipeDirection }) => void;
 };

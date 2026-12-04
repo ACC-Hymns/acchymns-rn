@@ -48,7 +48,7 @@
     "@aws-sdk/client-iot": "^3.1075.0",
     "@aws-sdk/client-iot-data-plane": "^3.828.0",
     "@aws-sdk/credential-providers": "^3.828.0",
-    "@blazejkustra/react-native-alert": "^1.0.0",
+    "@blazejkustra/react-native-alert": "^1.1.1",
     "@expo/ui": "~58.1.0",
     "@futurejj/react-native-checkbox": "^1.0.4",
     "@kishannareshpal/expo-pdf": "^0.3.2",

@@ -8,12 +8,11 @@ import React, {
     useState,
 } from 'react';
 import {
-    Platform,
     StyleSheet,
     useWindowDimensions,
     View,
 } from 'react-native';
-import { PdfView, type PdfViewRef } from '@kishannareshpal/expo-pdf';
+import { PdfView, type OnScrollEventPayload, type PdfViewRef } from '@kishannareshpal/expo-pdf';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Colors } from '@/constants/Colors';
@@ -25,8 +24,6 @@ import type {
     SheetMusicViewerHandle,
     SheetMusicViewerProps,
 } from './sheet-music-viewer-types';
-
-const ANDROID_SWIPE_MIN_DX = 64;
 
 export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetMusicViewerProps>(
     function ExpoPdfSheetMusicViewer(
@@ -40,7 +37,6 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
             onToggleHeader,
             onScrollPosition,
             onZoomChange,
-            onHorizontalSongSwipe,
         },
         ref,
     ) {
@@ -60,11 +56,9 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
         const onScrollPositionRef = useRef(onScrollPosition);
         const onZoomChangeRef = useRef(onZoomChange);
         const onToggleHeaderRef = useRef(onToggleHeader);
-        const onHorizontalSongSwipeRef = useRef(onHorizontalSongSwipe);
         onScrollPositionRef.current = onScrollPosition;
         onZoomChangeRef.current = onZoomChange;
         onToggleHeaderRef.current = onToggleHeader;
-        onHorizontalSongSwipeRef.current = onHorizontalSongSwipe;
 
         if (contentInsets !== prevContentInsets) {
             setPrevContentInsets(contentInsets);
@@ -174,15 +168,16 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
                     });
                     setPdfReady(true);
                     onScrollPositionRef.current({ atTop: true });
-                    // expo-pdf does not expose zoom scale; default-fit is treated as zoomed out
-                    // so iOS song-swipe gestures remain available.
+                    // The fitted page starts zoomed out. Later scroll events report the real scale.
                     onZoomChangeRef.current({ isZoomedOut: true });
                 });
             });
         }, []);
 
-        const handleScroll = useCallback((event: { atTop: boolean }) => {
+        const handleScroll = useCallback((event: OnScrollEventPayload) => {
             onScrollPositionRef.current({ atTop: event.atTop });
+            // Missing zoom means an older native build. Keep song swipe available.
+            onZoomChangeRef.current({ isZoomedOut: event.zoomedOut !== false });
         }, []);
 
         const handleError = useCallback((event: { code: string; message: string }) => {
@@ -196,10 +191,6 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
             onToggleHeaderRef.current();
         }, []);
 
-        const emitHorizontalSwipe = useCallback((direction: 'left' | 'right') => {
-            onHorizontalSongSwipeRef.current({ direction });
-        }, []);
-
         const tapGesture = useMemo(() => {
             return Gesture.Tap()
                 .maxDuration(300)
@@ -210,35 +201,8 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
                 });
         }, [toggleHeader]);
 
-        const androidSwipeGesture = useMemo(() => {
-            if (Platform.OS !== 'android') {
-                return undefined;
-            }
-
-            return Gesture.Pan()
-                .activeOffsetX([-24, 24])
-                .failOffsetY([-28, 28])
-                .onEnd((event) => {
-                    'worklet';
-                    const { translationX, translationY } = event;
-                    if (Math.abs(translationX) < ANDROID_SWIPE_MIN_DX) return;
-                    if (Math.abs(translationX) < Math.abs(translationY) * 1.2) return;
-                    scheduleOnRN(
-                        emitHorizontalSwipe,
-                        translationX > 0 ? 'right' : 'left',
-                    );
-                });
-        }, [emitHorizontalSwipe]);
-
-        const composedGesture = useMemo(() => {
-            if (androidSwipeGesture) {
-                return Gesture.Simultaneous(tapGesture, androidSwipeGesture);
-            }
-            return tapGesture;
-        }, [androidSwipeGesture, tapGesture]);
-
         return (
-            <GestureDetector gesture={composedGesture}>
+            <GestureDetector gesture={tapGesture}>
                 <View style={[styles.container, style, { backgroundColor: pageColor }]}>
                     {pdfUri ? (
                         <PdfView
