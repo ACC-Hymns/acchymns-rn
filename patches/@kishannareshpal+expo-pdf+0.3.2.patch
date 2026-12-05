@@ -337,49 +337,7 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfModule.swift b/
 diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift
 --- a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift
 +++ b/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift
-@@ -4,3 +4,41 @@
- import SwiftUI
- 
-+/// Forwards the scroll view's existing pan delegate, but declines clearly horizontal
-+/// pans while zoomed out so the song-swipe gesture above the PDF can begin.
-+/// Multi-page sheets (such as XC) otherwise keep the pan for vertical scrolling.
-+private final class SongSwipeScrollGate: NSObject, UIGestureRecognizerDelegate {
-+  weak var original: UIGestureRecognizerDelegate?
-+  var yieldsHorizontalPan: () -> Bool = { false }
-+
-+  func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-+    if self.yieldsHorizontalPan(), let pan = gestureRecognizer as? UIPanGestureRecognizer {
-+      let velocity = pan.velocity(in: pan.view)
-+      if abs(velocity.x) > abs(velocity.y) {
-+        return false
-+      }
-+    }
-+
-+    if let original,
-+      original.responds(to: #selector(UIGestureRecognizerDelegate.gestureRecognizerShouldBegin(_:)))
-+    {
-+      return original.gestureRecognizerShouldBegin?(gestureRecognizer) ?? true
-+    }
-+    return true
-+  }
-+
-+  override func responds(to aSelector: Selector!) -> Bool {
-+    if super.responds(to: aSelector) {
-+      return true
-+    }
-+    return self.original?.responds(to: aSelector) ?? false
-+  }
-+
-+  override func forwardingTarget(for aSelector: Selector!) -> Any? {
-+    if let original = self.original, original.responds(to: aSelector) {
-+      return original
-+    }
-+    return super.forwardingTarget(for: aSelector)
-+  }
-+}
-+
- class KJExpoPdfView: ExpoView {
-@@ -17,6 +55,7 @@
+@@ -17,6 +17,7 @@
    let onLoadComplete = EventDispatcher()
    let onPageChanged = EventDispatcher()
    let onError = EventDispatcher()
@@ -387,17 +345,17 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
  
    enum ErrorCode: String, Codable {
      case invalidUri = "invalid_uri"
-@@ -29,6 +68,9 @@
+@@ -29,6 +30,9 @@
  
    private var lastLayoutBounds: CGRect = .zero
    private var isFirstLayoutComplete: Bool = false
 +  private var isObservingScrollOffset: Bool = false
 +  private var lastEmittedAtTop: Bool? = nil
-+  private let songSwipeGate = SongSwipeScrollGate()
++  private weak var songSwipeBoundScrollView: UIScrollView?
  
    // - MARK: Props
    private var documentURL: URL? = nil
-@@ -76,6 +79,7 @@
+@@ -76,6 +80,7 @@
      super.layoutSubviews()
      self.pdfView.frame = bounds
      self.lastLayoutBounds = bounds
@@ -405,7 +363,7 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
  
      // Force auto scale the document to fit the view on the intial layout by default
      // - Do not autoscale on subsequent layouts if the consumer has manually disabled it
-@@ -89,6 +93,7 @@
+@@ -89,6 +94,7 @@
    }
  
    deinit {
@@ -413,7 +371,7 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
      NotificationCenter.default.removeObserver(self)
    }
  
-@@ -154,6 +159,7 @@
+@@ -154,6 +160,7 @@
    }
  
    func setContentPadding(_ padding: UIEdgeInsets?) {
@@ -421,7 +379,7 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
      self.contentPadding = padding ?? Self.DEFAULT_CONTENT_PADDING
  
      // PDFView pageBreakMargins not only apply insets between the pages, but also around the pages
-@@ -170,7 +176,13 @@
+@@ -170,7 +177,13 @@
        right: padding.right - margins.right
      )
      self.pdfView.scaleToFit(
@@ -436,7 +394,7 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
    }
  
    func setFitMode(_ mode: FitMode?) {
-@@ -214,6 +226,10 @@
+@@ -214,6 +227,10 @@
      else { return }
      
      DispatchQueue.main.async {
@@ -447,19 +405,20 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
        self.onLoadComplete([
          "pageCount": document.pageCount
        ])
-@@ -243,8 +259,9 @@
+@@ -242,9 +259,10 @@
+       }
      }
      self.pdfView.document = document
- 
--    self.autoScale(resetScrollOffset: !self.isFirstLayoutComplete)
 -
+-    self.autoScale(resetScrollOffset: !self.isFirstLayoutComplete)
+ 
 +    // Always reset scroll when loading a new document. First layout often completes before
 +    // the document is assigned, so relying on that flag leaves multi-page PDFs mid-document.
 +    self.autoScale(resetScrollOffset: true)
    }
  
    private func loadDocument() -> PDFDocument? {
-@@ -274,14 +291,40 @@
+@@ -274,14 +292,40 @@
    private func autoScale(resetScrollOffset: Bool) {
      // Dispatch async to allow PDFView to finish its initial layout
      DispatchQueue.main.async {
@@ -480,8 +439,8 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
 +  func scrollToTop(animated: Bool) {
 +    self.pdfView.scrollToTop(animated: animated)
 +    self.emitScrollEvent()
-   }
- 
++  }
++
 +  func getScrollOffset() -> [String: Any] {
 +    let offset = self.pdfView.currentScrollOffset()
 +    return [
@@ -490,8 +449,8 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
 +      "atTop": self.pdfView.isAtTop(),
 +      "zoomedOut": self.isZoomedOut(),
 +    ]
-+  }
-+
+   }
+ 
 +  func setScrollOffset(x: Double, y: Double, animated: Bool) {
 +    self.pdfView.setScrollOffset(CGPoint(x: x, y: y), animated: animated)
 +    self.emitScrollEvent()
@@ -500,7 +459,7 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
    private func setupListeners() {
      NotificationCenter.default.addObserver(
        self,
-@@ -296,8 +377,95 @@
+@@ -296,8 +340,127 @@
        name: .PDFViewDocumentChanged,
        object: pdfView
      )
@@ -547,15 +506,47 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
 +
 +  private func installSongSwipeGate(on scrollView: UIScrollView) {
 +    scrollView.isDirectionalLockEnabled = true
-+    let pan = scrollView.panGestureRecognizer
-+    self.songSwipeGate.yieldsHorizontalPan = { [weak self] in
-+      guard let self else { return false }
-+      return self.isZoomedOut() && !self.isHorizontalModeEnabled
++    guard self.songSwipeBoundScrollView !== scrollView else {
++      return
 +    }
-+    if pan.delegate !== self.songSwipeGate {
-+      self.songSwipeGate.original = pan.delegate
-+      pan.delegate = self.songSwipeGate
++    // UIScrollView throws if its pan gesture's delegate is replaced. Make that pan
++    // wait for the song-swipe pan above the PDF instead. A horizontal drag activates
++    // the song swipe and the scroll view never begins; a vertical drag fails the
++    // song swipe and the scroll view can move a multi-page sheet.
++    guard let songPan = self.songSwipePan(above: scrollView) else {
++      return
 +    }
++    scrollView.panGestureRecognizer.require(toFail: songPan)
++    self.songSwipeBoundScrollView = scrollView
++  }
++
++  private func songSwipePan(above scrollView: UIView) -> UIPanGestureRecognizer? {
++    var frame: UIView?
++    var view: UIView? = scrollView
++    while let current = view {
++      if current.accessibilityIdentifier == "sheet-music-swipe-frame" {
++        frame = current
++        break
++      }
++      view = current.superview
++    }
++    guard let frame else {
++      return nil
++    }
++
++    var candidate: UIView? = frame
++    for _ in 0..<4 {
++      guard let current = candidate else {
++        break
++      }
++      if !(current is UIScrollView),
++        let pan = current.gestureRecognizers?.compactMap({ $0 as? UIPanGestureRecognizer }).first
++      {
++        return pan
++      }
++      candidate = current.superview
++    }
++    return nil
 +  }
 +
 +  private func removeScrollOffsetObservation() {
