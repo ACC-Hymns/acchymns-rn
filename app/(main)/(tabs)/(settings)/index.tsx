@@ -44,17 +44,19 @@ export default function SettingsScreen() {
         <View style={{ flex: 1, backgroundColor: Colors[theme]['background'] }}>
             <ScrollView 
             contentInsetAdjustmentBehavior='always'
+            testID="settings-scroll-view"
             style={styles.scrollView}>
                 <View style={styles.titleContainer}>
-                    <StyledText style={styles.textStyle}>{i18n.t('settings')}</StyledText>
+                    <StyledText style={styles.textStyle} accessibilityRole="header" testID="settings-title">{i18n.t('settings')}</StyledText>
                 </View>
                 <View>
-                    <StyledText style={styles.settingsLabel}>{i18n.t('info')}</StyledText>
+                    <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('info')}</StyledText>
                 </View>
                 <View style={[styles.settingsContainer]}>
                     <Pressable
                         onLongPress={handleToggleDeveloperMode}
                         delayLongPress={DEVELOPER_MODE_HOLD_MS}
+                        testID="settings-app-version"
                     >
                         <View style={styles.settingsItem}>
                             <StyledText style={styles.settingsText}>{i18n.t('appVersion')}</StyledText>
@@ -64,6 +66,7 @@ export default function SettingsScreen() {
                     <Divider width={1} color={Colors[theme].divider} style={{ width: '95%', marginLeft: 'auto' }} />
                     <TouchableHighlight
                         underlayColor={Colors[theme].divider}
+                        testID="settings-update-id"
                     >
                         <View style={styles.settingsItem}>
                             <StyledText style={styles.settingsText}>{i18n.t('updateId')}</StyledText>
@@ -74,6 +77,8 @@ export default function SettingsScreen() {
                     <TouchableHighlight
                         onPress={() => push('/(main)/(tabs)/(settings)/help')}
                         underlayColor={Colors[theme].divider}
+                        accessibilityRole="button"
+                        testID="settings-help-row"
                     >
                         <View style={styles.settingsItem}>
                             <StyledText style={styles.settingsText}>{i18n.t('help')}</StyledText>
@@ -82,12 +87,14 @@ export default function SettingsScreen() {
                     </TouchableHighlight>
                 </View>
                 <View style={{ marginTop: 24 }}>
-                    <StyledText style={styles.settingsLabel}>{i18n.t('general')}</StyledText>
+                    <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('general')}</StyledText>
                 </View>
                 <View style={[styles.settingsContainer]}>
                     <TouchableHighlight
                         onPress={() => push('/hymnal_importer')}
                         underlayColor={Colors[theme].divider}
+                        accessibilityRole="button"
+                        testID="settings-add-hymnal-row"
                     >
                         <View style={styles.settingsItem}>
                             <StyledText style={styles.settingsText}>{i18n.t('addHymnal')}</StyledText>
@@ -99,6 +106,8 @@ export default function SettingsScreen() {
                         style={styles.settingsItem}
                         onPress={() => push('/broadcast')}
                         underlayColor={Colors[theme].divider}
+                        accessibilityRole="button"
+                        testID="settings-broadcast-row"
                     >
                         <StyledText style={styles.settingsText}>{i18n.t('broadcast')}</StyledText>
                     </TouchableHighlight>
@@ -106,6 +115,8 @@ export default function SettingsScreen() {
                     <TouchableHighlight
                         onPress={() => push('/(main)/(tabs)/(settings)/preferences')}
                         underlayColor={Colors[theme].divider}
+                        accessibilityRole="button"
+                        testID="settings-preferences-row"
                     >
                         <View style={styles.settingsItem}>
                             <StyledText style={styles.settingsText}>{i18n.t('preferences')}</StyledText>
@@ -116,12 +127,14 @@ export default function SettingsScreen() {
                 {developerModeEnabled && (
                     <>
                         <View style={{ marginTop: 24 }}>
-                            <StyledText style={styles.settingsLabel}>{i18n.t('developer')}</StyledText>
+                            <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('developer')}</StyledText>
                         </View>
                         <View style={[styles.settingsContainer]}>
                             <TouchableHighlight
                                 onPress={() => push('/(main)/(tabs)/(settings)/developer')}
                                 underlayColor={Colors[theme].divider}
+                                accessibilityRole="button"
+                                testID="settings-developer-row"
                             >
                                 <View style={styles.settingsItem}>
                                     <StyledText style={styles.settingsText}>{i18n.t('developerSettings')}</StyledText>

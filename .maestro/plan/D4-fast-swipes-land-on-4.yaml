@@ -1,0 +1,33 @@
+appId: com.ChristopherW.acchmns
+name: D4 Fast swipes land on the right song
+tags:
+  - automatable
+  - plan
+  - song
+  - bug
+---
+# test_plan D4 (same bug as bugs/10-fast-swipe-sheet, which only takes a screenshot).
+# Three fast left swipes from GH 1 end on GH 4. A stale earlier sheet would leave the
+# testID on another number or the sheet frame empty.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- swipe:
+    direction: LEFT
+    duration: 120
+- swipe:
+    direction: LEFT
+    duration: 120
+- swipe:
+    direction: LEFT
+    duration: 120
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-4"
+    timeout: 15000
+- assertVisible:
+    id: "sheet-music-swipe-frame"
+- takeScreenshot: fast-swipes-gh-4

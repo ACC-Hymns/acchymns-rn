@@ -207,6 +207,7 @@ export const ExpoPdfSheetMusicViewer = forwardRef<SheetMusicViewerHandle, SheetM
                     {pdfUri ? (
                         <PdfView
                             ref={pdfRef}
+                            testID="sheet-music-pdf"
                             pointerEvents={showSheet ? 'auto' : 'none'}
                             style={[
                                 styles.pdf,

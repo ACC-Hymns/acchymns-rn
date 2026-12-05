@@ -106,7 +106,7 @@ describe('DisplayMoreMenu', () => {
         await render(<DisplayMoreMenu bookId="ZH" songId="12" />);
 
         await pressText('Bookmark');
-        await pressText('Share');
+        await pressText('share');
         await pressText('reportIssue');
         expect(menu.toggleBookmark).toHaveBeenCalledTimes(1);
         expect(menu.shareSong).toHaveBeenCalledTimes(1);

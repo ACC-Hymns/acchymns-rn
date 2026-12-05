@@ -1,0 +1,36 @@
+appId: com.ChristopherW.acchmns
+name: B10 Song broadcast button follows sign-in
+tags:
+  - automatable
+  - plan
+  - broadcast
+  - song
+onFlowComplete:
+  - runFlow: ../subflows/sign-out-broadcast.yaml
+---
+# test_plan B10. Logged out, the song toolbar has no broadcast action. Signed in, it
+# opens broadcast for that song. The flow does not send.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- assertNotVisible:
+    id: "song-broadcast-button"
+- runFlow: ../subflows/sign-in-broadcast.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- assertVisible:
+    id: "song-broadcast-button"
+- tapOn:
+    id: "song-broadcast-button"
+- extendedWaitUntil:
+    visible:
+      id: "broadcast-song-number-input"
+    timeout: 15000
+- assertVisible:
+    id: "broadcast-song-send-button"

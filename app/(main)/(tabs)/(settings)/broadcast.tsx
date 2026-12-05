@@ -6,6 +6,7 @@ import { isAxiosError } from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import { HymnalContext } from '@/constants/context';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useI18n } from '@/hooks/useI18n';
 import StyledText from '@/components/StyledText';
 import Ionicons from '@react-native-vector-icons/ionicons'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
@@ -19,6 +20,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { isIOS26DesignDisabled } from '@/constants/iosDesign';
 
 export default function BroadcastScreen() {
+    const i18n = useI18n();
 
     const theme = useColorScheme() ?? 'light';
     const styles = makeStyles(theme as any);
@@ -238,6 +240,7 @@ export default function BroadcastScreen() {
                                 marginBottom: 40,
                                 gap: 10
                             }, pinIncorrectStyle]}
+                            testID="pin-dots"
                         >
                             {
                                 [...Array(4).keys()].map(i => (
@@ -286,6 +289,9 @@ export default function BroadcastScreen() {
                                                     <TouchableHighlight
                                                         underlayColor={Colors[theme]['buttonTap']}
                                                         key={i}
+                                                        accessible={i >= 0}
+                                                        accessibilityRole="button"
+                                                        testID={i >= 0 ? `pin-key-${i}` : 'pin-key-spacer'}
                                                         style={{
                                                             width: PIN_KEY_SIZE,
                                                             height: PIN_KEY_SIZE,
@@ -324,6 +330,9 @@ export default function BroadcastScreen() {
                                                     <TouchableHighlight
                                                         underlayColor={Colors[theme]['buttonTap']}
                                                         key={i}
+                                                        accessibilityRole="button"
+                                                        accessibilityLabel={i18n.t('remove')}
+                                                        testID="pin-key-backspace"
                                                         style={{
                                                             width: PIN_KEY_SIZE,
                                                             height: PIN_KEY_SIZE,

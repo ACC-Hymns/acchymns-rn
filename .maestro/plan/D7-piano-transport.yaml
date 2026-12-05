@@ -1,0 +1,38 @@
+appId: com.ChristopherW.acchmns
+name: D7 Piano transport
+tags:
+  - automatable
+  - plan
+  - song
+---
+# test_plan D7. Piano tab: Play flips to Pause and back, the seek slider is there, and the
+# transport still answers after a pause. Audio output, background playback and the lock
+# screen track title are manual. Needs network for the piano MP3.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- runFlow: ../subflows/open-music-sheet.yaml
+- tapOn: "Piano"
+- assertVisible:
+    id: "music-sheet-piano-play-button"
+    text: "Play"
+- assertVisible:
+    id: "piano-slider"
+- tapOn:
+    id: "music-sheet-piano-play-button"
+- extendedWaitUntil:
+    visible:
+      id: "music-sheet-piano-play-button"
+      text: "Pause"
+    timeout: 20000
+- tapOn:
+    id: "music-sheet-piano-play-button"
+- extendedWaitUntil:
+    visible:
+      id: "music-sheet-piano-play-button"
+      text: "Play"
+    timeout: 10000
+- runFlow: ../subflows/close-music-sheet.yaml

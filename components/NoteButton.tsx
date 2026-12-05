@@ -6,12 +6,24 @@ import { Colors } from "@/constants/Colors";
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { isIOS26DesignEnabled } from "@/constants/iosDesign";
 
-const NoteButton = ({ note, clef, onClick }: { note: Note, clef: Clef, onClick: () => void }) => {
+type NoteButtonProps = {
+	note: Note;
+	clef: Clef;
+	onClick: () => void;
+	/** Spoken label. Defaults to the note name (for example "C#"). */
+	accessibilityLabel?: string;
+	testID?: string;
+};
+
+const NoteButton = ({ note, clef, onClick, accessibilityLabel, testID }: NoteButtonProps) => {
 	const theme = useColorScheme() ?? 'light';
     const isLiquidGlass = isIOS26DesignEnabled();
 
 	if (note.length === 0) return (
 		<TouchableOpacity onPress={onClick}
+			accessibilityRole="button"
+			accessibilityLabel={accessibilityLabel}
+			testID={testID}
 			style={{
 				width: 65,
 				height: 65,
@@ -31,7 +43,12 @@ const NoteButton = ({ note, clef, onClick }: { note: Note, clef: Clef, onClick: 
 	);
 
 	return (
-		<TouchableOpacity onPress={onClick}>
+		<TouchableOpacity
+			onPress={onClick}
+			accessibilityRole="button"
+			accessibilityLabel={accessibilityLabel ?? note}
+			testID={testID}
+		>
 			<Image
 				source={getNotePng(note, clef)}
 				style={{

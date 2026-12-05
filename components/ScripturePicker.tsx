@@ -38,6 +38,8 @@ export default function ScripturePicker({ pickerIndex, send }: ScripturePickerPr
                 <TouchableOpacity
                     style={styles.triggerInput}
                     onPress={() => openScripturePicker(pickerIndex, selection)}
+                    accessibilityRole="button"
+                    testID={`scripture-picker-trigger-${pickerIndex}`}
                 >
                     <StyledText style={styles.triggerInputText}>
                         {formatScriptureSelection(selection)}
@@ -47,13 +49,18 @@ export default function ScripturePicker({ pickerIndex, send }: ScripturePickerPr
                     <View style={styles.actionButtonGroup}>
                         <TouchableOpacity
                             style={styles.clearButton}
+                            accessibilityRole="button"
                             accessibilityLabel={i18n.t('clear')}
+                            testID={`scripture-picker-clear-${pickerIndex}`}
                             onPress={() => setScriptureReference(pickerIndex, null)}
                         >
                             <Ionicons name="trash-outline" size={18} color="white" />
                         </TouchableOpacity>
                         <TouchableOpacity
                             style={styles.sendButton}
+                            accessibilityRole="button"
+                            accessibilityLabel={i18n.t('send')}
+                            testID={`scripture-picker-send-${pickerIndex}`}
                             onPress={() => send(selectionToReading(selection))}
                         >
                             <Ionicons name="send" size={18} color="white" />

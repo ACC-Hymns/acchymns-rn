@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useNavigation } from 'expo-router';
 import { SongList } from '@/constants/types';
+import { orderedSongNumbers } from '@/scripts/songOrder';
 
 type SongNavigation = {
     setParams: (params: { number: string }) => void;
@@ -48,7 +49,7 @@ export function useDisplaySongNavigation({
 }: UseDisplaySongNavigationArgs) {
     const navigation = useNavigation() as unknown as SongNavigation;
     const songNumbers = useMemo(
-        () => Object.keys(songs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+        () => orderedSongNumbers(Object.keys(songs || {})),
         [songs],
     );
 

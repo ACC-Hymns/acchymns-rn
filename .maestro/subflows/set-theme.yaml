@@ -1,0 +1,14 @@
+appId: com.ChristopherW.acchmns
+---
+# THEME is system, light or dark. Leaves the app on the Theme screen.
+- runFlow:
+    file: open-settings-row.yaml
+    env:
+      ROW: "settings-preferences-row"
+- tapOn:
+    id: "preferences-theme-row"
+- tapOn:
+    id: "theme-option-${THEME}"
+- assertVisible:
+    id: "theme-option-${THEME}"
+    selected: true

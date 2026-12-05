@@ -2,37 +2,56 @@ appId: com.ChristopherW.acchmns
 ---
 - launchApp:
     stopApp: true
-# Expo's dev menu opens on launch and covers the app. Close it before looking for tabs.
-- extendedWaitUntil:
-    visible: "Home|Close|A Fresh New Hymnal"
-    timeout: 30000
-- runFlow:
-    when:
-      visible: "Close"
+# Expo's dev client puts a developer-menu intro (Continue) and the dev menu (Close)
+# in front of the app, and a fresh install shows the feature intro (Skip). Clear
+# whichever of those is up until the tab bar is reachable. tab-home is an id, so
+# this works in every app language.
+- repeat:
+    times: 40
+    while:
+      notVisible:
+        id: "tab-home"
     commands:
-      - tapOn: "Close"
-- runFlow:
-    when:
-      visible: "A Fresh New Hymnal"
-    commands:
-      - tapOn: "Skip"
+      - runFlow:
+          when:
+            visible: "Continue"
+          commands:
+            - tapOn: "Continue"
+      - runFlow:
+          when:
+            visible: "Close"
+          commands:
+            - tapOn: "Close"
+      - runFlow:
+          when:
+            visible:
+              id: "feature-intro-skip-button"
+          commands:
+            - tapOn:
+                id: "feature-intro-skip-button"
+      - waitForAnimationToEnd:
+          timeout: 1500
 - runFlow:
     when:
       visible: "ABC"
     commands:
       - tapOn: "ABC"
 # A cold start can restore a pushed screen. Tapping the selected Home tab pops to the book list.
-- tapOn: "Home"
-- tapOn: "Home"
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    id: "tab-home"
 - repeat:
     times: 3
     commands:
       - runFlow:
           when:
-            visible: ".*1 - 99.*"
+            visible:
+              id: "selection-back-button"
           commands:
             - tapOn:
-                point: "9%,10%"
+                id: "selection-back-button"
 - extendedWaitUntil:
-    visible: "Camp Book"
-    timeout: 15000
+    visible:
+      id: "hymnal-card-GH"
+    timeout: 20000

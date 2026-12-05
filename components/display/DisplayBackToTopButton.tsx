@@ -3,7 +3,8 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '@/constants/Colors';
 import { Button, Host } from '@expo/ui/swift-ui';
-import { buttonBorderShape, buttonStyle, controlSize, labelStyle } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityIdentifier, buttonBorderShape, buttonStyle, controlSize, labelStyle } from '@expo/ui/swift-ui/modifiers';
+import { useI18n } from '@/hooks/useI18n';
 
 export const BACK_TO_TOP_BUTTON_SIZE = 48;
 export const BACK_TO_TOP_BUTTON_MARGIN_RIGHT = 20;
@@ -24,13 +25,14 @@ export function DisplayBackToTopButton({
     isIOS,
     onPress,
 }: DisplayBackToTopButtonProps) {
+    const i18n = useI18n();
     if (!visible) return null;
 
     if (isIOS) {
         return (
             <Host style={[styles.container, { bottom }]}>
                 <Button
-                    label="Back to top"
+                    label={i18n.t('backToTop')}
                     systemImage="chevron.up"
                     onPress={onPress}
                     modifiers={[
@@ -38,6 +40,7 @@ export function DisplayBackToTopButton({
                         buttonBorderShape('circle'),
                         controlSize('large'),
                         labelStyle('iconOnly'),
+                        accessibilityIdentifier('back-to-top-button'),
                     ]}
                 />
             </Host>
@@ -56,6 +59,9 @@ export function DisplayBackToTopButton({
                 ]}
                 onPress={onPress}
                 activeOpacity={0.9}
+                accessibilityRole="button"
+                accessibilityLabel={i18n.t('backToTop')}
+                testID="back-to-top-button"
             >
                 <Ionicons name="chevron-up" size={22} color={Colors[theme].icon} />
             </TouchableOpacity>

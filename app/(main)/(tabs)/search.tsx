@@ -38,6 +38,8 @@ const SongItemWithMenu = ({ item, isBookmarked, onBookmarkToggle, theme }: SongI
                 <GenericGradientButton
                     primaryColor={item.book.primaryColor}
                     secondaryColor={item.book.secondaryColor}
+                    testID={`song-result-${item.book.name.short}-${item.number}`}
+                    accessibilityLabel={`${item.title}, ${item.book.name.medium}, #${item.number}`}
                     onLongPress={() => {
 
                     }}
@@ -106,7 +108,7 @@ export default function SearchScreen() {
         if (!context?.BOOK_DATA) return [];
 
         return Object.keys(context.BOOK_DATA).filter((hymnal) => context.BOOK_DATA[hymnal] !== undefined);
-    }, [context.BOOK_DATA]);
+    }, [context]);
 
     const activeHymnals = selectedHymnals.filter((hymnal) =>
         hymnalsAvailable.includes(hymnal)
@@ -180,11 +182,15 @@ export default function SearchScreen() {
     }, []);
 
     return (
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
             {songIndex.isError ? (
                 <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 }}>
                     <StyledText style={styles.textStyle}>{i18n.t('oops')}</StyledText>
-                    <Pressable onPress={() => { void songIndex.refetch(); }}>
+                    <Pressable
+                        onPress={() => { void songIndex.refetch(); }}
+                        accessibilityRole="button"
+                        testID="search-retry-button"
+                    >
                         <StyledText style={styles.textStyle}>{i18n.t('retry')}</StyledText>
                     </Pressable>
                 </View>
@@ -195,6 +201,7 @@ export default function SearchScreen() {
                     <AndroidKeyboardAvoidingView style={styles.screenContainer}>
                     <FlatList
                         ref={scrollViewRef}
+                        testID="search-results-list"
                         scrollEnabled={scrollEnabled}
                         data={dataSource}
                         extraData={existingBookmarks}
@@ -210,7 +217,7 @@ export default function SearchScreen() {
                         ListHeaderComponent={
                             <>
                                 <View style={styles.titleContainer}>
-                                    <StyledText style={styles.textStyle}>{i18n.t('search')}</StyledText>
+                                    <StyledText style={styles.textStyle} accessibilityRole="header">{i18n.t('search')}</StyledText>
                                 </View>
                                 <View style={styles.searchBarContainer}>
                                     <View style={styles.searchBarInnerContainer}>
@@ -231,6 +238,7 @@ export default function SearchScreen() {
                                             }}
                                             style={styles.searchBarInput}
                                             placeholder={i18n.t('search')}
+                                            testID="search-input"
                                             placeholderTextColor={Colors[theme].fadedText}
                                             returnKeyType="search"
                                             clearButtonMode="never"
@@ -239,7 +247,9 @@ export default function SearchScreen() {
                                             <Pressable
                                                 hitSlop={8}
                                                 onPress={() => setSearch('')}
+                                                accessibilityRole="button"
                                                 accessibilityLabel={i18n.t('clear')}
+                                                testID="search-clear-button"
                                             >
                                                 <Ionicons
                                                     name="close-circle"
@@ -254,6 +264,9 @@ export default function SearchScreen() {
 
                                     <TouchableOpacity
                                         disabled={hymnalsAvailable.length === 0}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ disabled: hymnalsAvailable.length === 0 }}
+                                        testID="search-filters-button"
                                         style={[styles.filterButton, { flexDirection: 'row', alignItems: 'center', opacity: hymnalsAvailable.length === 0 ? 0.5 : 1 }]}
                                         onPress={() => {
                                             Keyboard.dismiss();
@@ -279,9 +292,12 @@ export default function SearchScreen() {
                                     (hymnalsAvailable.length > 0 && searchHistory.length > 0 && search.trim().length === 0) && (
                                         <View style={styles.searchHistoryContainer}>
                                             <View style={styles.searchHistoryHeader}>
-                                                <StyledText style={styles.searchHistoryTitle}>{i18n.t('recent')}</StyledText>
+                                                <StyledText style={styles.searchHistoryTitle} accessibilityRole="header">{i18n.t('recent')}</StyledText>
                                                 <Pressable
                                                     hitSlop={8}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel={i18n.t('clearHistory')}
+                                                    testID="search-history-clear-button"
                                                     onPress={() => {
                                                         Alert.alert(i18n.t('clearHistory'), i18n.t('clearHistoryMessage'), [
                                                             {

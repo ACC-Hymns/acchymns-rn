@@ -45,6 +45,7 @@ export const DisplayHeaderToolbar = memo(function DisplayHeaderToolbar({
             <Stack.Toolbar placement="left">
                 <Stack.Toolbar.Button
                     icon="chevron.left"
+                    accessibilityLabel={i18n.t('back')}
                     onPress={onBack}
                     hidden={hidden}
                     tintColor={iconColor}
@@ -53,17 +54,24 @@ export const DisplayHeaderToolbar = memo(function DisplayHeaderToolbar({
             <Stack.Toolbar placement="right">
                 <Stack.Toolbar.Button
                     icon="music.quarternote.3"
+                    accessibilityLabel={i18n.t('sheetMusic')}
                     onPress={onMusicPress}
                     hidden={hidden || !showMusicButton}
                     tintColor={iconColor}
                 />
                 <Stack.Toolbar.Button
                     icon="dot.radiowaves.left.and.right"
+                    accessibilityLabel={i18n.t('broadcast')}
                     onPress={onBroadcast}
                     hidden={hidden || !hasBroadcasting}
                     tintColor={iconColor}
                 />
-                <Stack.Toolbar.Menu icon="ellipsis" hidden={hidden} tintColor={iconColor}>
+                <Stack.Toolbar.Menu
+                    icon="ellipsis"
+                    accessibilityLabel={i18n.t('moreOptions')}
+                    hidden={hidden}
+                    tintColor={iconColor}
+                >
                     <Stack.Toolbar.MenuAction
                         icon="bookmark"
                         onPress={toggleBookmark}

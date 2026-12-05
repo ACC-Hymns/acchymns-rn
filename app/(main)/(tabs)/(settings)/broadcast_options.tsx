@@ -25,6 +25,7 @@ export default function BroadcastOptionsScreen() {
     const navigation = useNavigation();
     const [testingConnection, setTestingConnection] = useState(false);
 
+    const i18n = useI18n();
     useLayoutEffect(() => {
         if (isIOS26DesignDisabled()) {
 
@@ -32,7 +33,7 @@ export default function BroadcastOptionsScreen() {
                 unstable_headerLeftItems: () => [
                     {
                         type: 'button',
-                        label: 'Back',
+                        label: i18n.t('back'),
                         icon: {
                             type: 'sfSymbol',
                             name: 'chevron.left'
@@ -45,9 +46,8 @@ export default function BroadcastOptionsScreen() {
                 ]
             });
         }
-    }, [navigation, router, theme]);
+    }, [navigation, router, theme, i18n]);
 
-    const i18n = useI18n();
     const showHymnSignSettings = isEcampHymnSignChurch(context?.broadcastingChurch);
     const churchId = context?.broadcastingChurch ?? '';
 
@@ -88,7 +88,7 @@ export default function BroadcastOptionsScreen() {
             <View style={{ flex: 1, backgroundColor: Colors[theme]['background'] }}>
                 <ScrollView style={styles.scrollView}>
                     <View style={{}}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('info')}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('info')}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         <TouchableHighlight
@@ -104,13 +104,14 @@ export default function BroadcastOptionsScreen() {
                     {showHymnSignSettings && (
                         <>
                             <View style={{ marginTop: 24 }}>
-                                <StyledText style={styles.settingsLabel}>{i18n.t('hymnSignSettings')}</StyledText>
+                                <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('hymnSignSettings')}</StyledText>
                             </View>
                             <View style={[styles.settingsContainer]}>
                                 <TouchableHighlight
                                     onPress={handleTestConnection}
                                     underlayColor={Colors[theme].divider}
                                     disabled={testingConnection}
+                                    accessibilityState={{ disabled: testingConnection, busy: testingConnection }}
                                 >
                                     <View style={styles.settingsItem}>
                                         <StyledText style={styles.settingsText}>{i18n.t('testHymnSignConnection')}</StyledText>
@@ -127,12 +128,14 @@ export default function BroadcastOptionsScreen() {
                     )}
 
                     <View style={{ marginTop: 24 }}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('actions')}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('actions')}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         <TouchableHighlight
                             onPress={() => push('/(main)/(tabs)/(settings)/broadcast_song')}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="button"
+                            testID="broadcast-options-set-song-number"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.settingsText}>{i18n.t('setSongNumber')}</StyledText>
@@ -147,6 +150,8 @@ export default function BroadcastOptionsScreen() {
                                 <TouchableHighlight
                                     onPress={() => push('/(main)/(tabs)/(settings)/broadcast_bible')}
                                     underlayColor={Colors[theme].divider}
+                                    accessibilityRole="button"
+                                    testID="broadcast-options-set-bible-reading"
                                 >
                                     <View style={styles.settingsItem}>
                                         <StyledText style={styles.settingsText}>{i18n.t('setBibleReading')}</StyledText>
@@ -163,6 +168,8 @@ export default function BroadcastOptionsScreen() {
                                 <TouchableHighlight
                                     onPress={() => push('/(main)/(tabs)/(settings)/broadcast_brightness')}
                                     underlayColor={Colors[theme].divider}
+                                    accessibilityRole="button"
+                                    testID="broadcast-options-hymn-sign-brightness"
                                 >
                                     <View style={styles.settingsItem}>
                                         <StyledText style={styles.settingsText}>{i18n.t('hymnSignBrightness')}</StyledText>
@@ -177,6 +184,8 @@ export default function BroadcastOptionsScreen() {
                         <TouchableHighlight
                             onPress={clear}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="button"
+                            testID="broadcast-options-clear-screen"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.settingsText}>{i18n.t('clearScreen')}</StyledText>
@@ -188,6 +197,8 @@ export default function BroadcastOptionsScreen() {
                         <TouchableHighlight
                             onPress={() => signout()}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="button"
+                            testID="broadcast-options-log-out"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.destructiveSettingsText}>{i18n.t('logOut')}</StyledText>

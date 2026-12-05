@@ -56,7 +56,7 @@ export default function BroadcastBibleScreen() {
 
                         type: 'button',
 
-                        label: 'Back',
+                        label: i18n.t('back'),
 
                         icon: {
 
@@ -82,7 +82,7 @@ export default function BroadcastBibleScreen() {
 
         }
 
-    }, [navigation, theme]);
+    }, [navigation, theme, i18n]);
 
     const context = useContext(HymnalContext);
 
@@ -189,6 +189,8 @@ export default function BroadcastBibleScreen() {
                                 <TouchableOpacity
                                     style={styles.clearButton}
                                     onPress={clearScreen}
+                                    accessibilityRole="button"
+                                    testID="broadcast-bible-clear-button"
                                 >
                                     <Ionicons
                                         name='trash-outline'

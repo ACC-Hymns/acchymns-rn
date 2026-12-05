@@ -16,6 +16,11 @@ jest.mock('@expo/ui/swift-ui', () => {
     return { Host, Button, Menu, RNHostView: Host };
 });
 
+jest.mock('@expo/ui/swift-ui/modifiers', () => ({
+    accessibilityIdentifier: () => ({}),
+    accessibilityLabel: () => ({}),
+}));
+
 jest.mock('@react-native-vector-icons/ionicons', () => {
     const React = require('react');
     const { Text } = require('react-native');
@@ -41,6 +46,8 @@ describe('IosDisplayMoreMenu', () => {
                 iconColor="#111"
                 bookmarkLabel="Save bookmark"
                 reportIssueLabel="Report issue"
+                shareLabel="Share"
+                moreOptionsLabel="More options"
                 onToggleBookmark={onToggleBookmark}
                 onShare={onShare}
                 onReportIssue={onReportIssue}

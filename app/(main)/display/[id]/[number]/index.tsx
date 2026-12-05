@@ -261,7 +261,13 @@ export default function DisplayScreen() {
         return {
             ...options,
             headerLeft: () => shouldShowHeaderChrome ? (
-                <TouchableOpacity hitSlop={10} onPress={handleBack}>
+                <TouchableOpacity
+                    hitSlop={10}
+                    onPress={handleBack}
+                    accessibilityRole="button"
+                    accessibilityLabel={i18n.t('back')}
+                    testID="song-back-button"
+                >
                     <Ionicons
                         name="chevron-back"
                         size={24}
@@ -275,6 +281,9 @@ export default function DisplayScreen() {
                         <TouchableOpacity
                             onPress={handleMusicPress}
                             hitSlop={{ top: 14, bottom: 14, left: 18, right: 18 }}
+                            accessibilityRole="button"
+                            accessibilityLabel={i18n.t('sheetMusic')}
+                            testID="song-music-button"
                         >
                             <Ionicons name="musical-notes" size={24} color={Colors[theme].icon} />
                         </TouchableOpacity>
@@ -283,6 +292,9 @@ export default function DisplayScreen() {
                         <TouchableOpacity
                             onPress={broadcastSong}
                             hitSlop={{ top: 14, bottom: 14, left: 18, right: 18 }}
+                            accessibilityRole="button"
+                            accessibilityLabel={i18n.t('broadcast')}
+                            testID="song-broadcast-button"
                         >
                             <Ionicons name="radio-outline" size={24} color={Colors[theme].icon} />
                         </TouchableOpacity>
@@ -306,6 +318,7 @@ export default function DisplayScreen() {
         params.id,
         params.number,
         showMusicButton,
+        i18n,
         styles.legacyHeaderRight,
         theme,
     ]);
@@ -462,7 +475,7 @@ export default function DisplayScreen() {
     });
 
     return (
-        <View style={styles.container}>
+        <View style={styles.container} testID={`song-screen-${params.id}-${params.number}`}>
             <Stack.Screen options={headerOptions} />
             {isIos26OrNewer ? (
                 <DisplayHeaderToolbar
@@ -510,7 +523,7 @@ export default function DisplayScreen() {
                     />
                 </SheetMusicSwipeFrame>
             ) : (
-                <View style={styles.loading}>
+                <View style={styles.loading} testID="song-loading">
                     <ActivityIndicator size="large" />
                 </View>
             )}

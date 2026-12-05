@@ -6,6 +6,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import * as Haptics from 'expo-haptics';
 import StyledText from './StyledText';
 import Ionicons from '@react-native-vector-icons/ionicons'
+import { useI18n } from '@/hooks/useI18n';
 
 
 interface SearchHistoryItemProps {
@@ -19,6 +20,7 @@ interface SearchHistoryItemProps {
 
 export function SearchHistoryItem({ item, onPress, onGestureStart, onGestureEnd, onDelete, isLastItem }: SearchHistoryItemProps) {
     const theme = useColorScheme() ?? 'light';
+    const i18n = useI18n();
     const styles = makeStyles(theme as any);
     const [translateX] = useState(() => new Animated.Value(0));
 
@@ -92,6 +94,15 @@ export function SearchHistoryItem({ item, onPress, onGestureStart, onGestureEnd,
                         onPress={() => {
                             onPress();
                         }}
+                        accessibilityRole="button"
+                        accessibilityLabel={item}
+                        testID={`search-history-item-${item}`}
+                        accessibilityActions={[{ name: 'delete', label: i18n.t('remove') }]}
+                        onAccessibilityAction={(event) => {
+                            if (event.nativeEvent.actionName === 'delete') {
+                                onDelete();
+                            }
+                        }}
                     >
                         <Ionicons
                             name="search-outline"
@@ -106,6 +117,9 @@ export function SearchHistoryItem({ item, onPress, onGestureStart, onGestureEnd,
                             translateX.setValue(0);
                             onDelete();
                         }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${i18n.t('remove')} ${item}`}
+                        testID={`search-history-delete-${item}`}
                     >
                         <Ionicons
                             name="trash-outline"

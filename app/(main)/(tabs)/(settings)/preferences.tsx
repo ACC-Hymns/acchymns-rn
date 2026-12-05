@@ -33,7 +33,7 @@ export default function PreferencesScreen() {
                 unstable_headerLeftItems: () => [
                     {
                         type: 'button',
-                        label: 'Back',
+                        label: i18n.t('back'),
                         icon: {
                             type: 'sfSymbol',
                             name: 'chevron.left'
@@ -46,23 +46,26 @@ export default function PreferencesScreen() {
                 ]
             });
         }
-    }, [navigation, router, theme]);
+    }, [navigation, router, theme, i18n]);
 
     return (
         <>
             <View style={{ flex: 1, backgroundColor: Colors[theme]['background'] }}>
                 <ScrollView style={styles.scrollView}>
                     <View style={{}}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('accessibilityAndLanguage')}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('accessibilityAndLanguage')}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         <TouchableHighlight
                             underlayColor={Colors[theme].divider}
+                            accessible={false}
                         >
                             <View style={styles.settingsItem}>
-                                <StyledText style={styles.settingsText}>{i18n.t('legacyNumberSelection')}</StyledText>
+                                <StyledText style={styles.settingsText} accessible={false}>{i18n.t('legacyNumberSelection')}</StyledText>
                                 <View>
                                     <Switch
+                                        accessibilityLabel={i18n.t('legacyNumberSelection')}
+                                        testID="preferences-legacy-number-switch"
                                         trackColor={{ true: Platform.OS === 'ios' ? Colors[theme].primary : Colors[theme].primaryFaded }}
                                         thumbColor={Platform.OS === 'ios' ? 'white' : context?.legacyNumberGrouping ? Colors[theme].primary : Colors[theme].fadedIcon}
                                         value={context?.legacyNumberGrouping ?? false}
@@ -78,6 +81,8 @@ export default function PreferencesScreen() {
                         <TouchableHighlight
                             onPress={() => push('/(main)/(tabs)/(settings)/language')}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="button"
+                            testID="preferences-language-row"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.settingsText}>{i18n.t('language')}</StyledText>
@@ -89,12 +94,14 @@ export default function PreferencesScreen() {
                         </TouchableHighlight>
                     </View>
                     <View style={{ marginTop: 24 }}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('appearance')}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('appearance')}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         <TouchableHighlight
                             onPress={() => push('/(main)/(tabs)/(settings)/theme')}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="button"
+                            testID="preferences-theme-row"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.settingsText}>{i18n.t('theme')}</StyledText>
@@ -106,16 +113,19 @@ export default function PreferencesScreen() {
                         </TouchableHighlight>
                     </View>
                     <View style={{ marginTop: 24 }}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('easternCamp')}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('easternCamp')}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         <TouchableHighlight
                             underlayColor={Colors[theme].divider}
+                            accessible={false}
                         >
                             <View style={styles.settingsItem}>
-                                <StyledText style={styles.settingsText}>{i18n.t('recommendedHymnBanner')}</StyledText>
+                                <StyledText style={styles.settingsText} accessible={false}>{i18n.t('recommendedHymnBanner')}</StyledText>
                                 <View>
                                     <Switch
+                                        accessibilityLabel={i18n.t('recommendedHymnBanner')}
+                                        testID="preferences-live-banner-switch"
                                         trackColor={{ true: Platform.OS === 'ios' ? Colors[theme].primary : Colors[theme].primaryFaded }}
                                         thumbColor={Platform.OS === 'ios' ? 'white' : (context?.recommendedHymnBannerEnabled ?? true) ? Colors[theme].primary : Colors[theme].fadedIcon}
                                         value={context?.recommendedHymnBannerEnabled ?? true}

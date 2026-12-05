@@ -69,6 +69,8 @@ export default function BookmarkScreen() {
                     <GenericGradientButton
                         primaryColor={item.book.primaryColor}
                         secondaryColor={item.book.secondaryColor}
+                        testID={`bookmark-row-${item.book.name.short}-${item.number}`}
+                        accessibilityLabel={`${item.title}, ${item.book.name.medium}, #${item.number}`}
                         onLongPress={() => {
 
                         }}
@@ -143,12 +145,16 @@ export default function BookmarkScreen() {
     };
 
     return (
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
             <View style={{ flex: 1 }}>
                 {songIndex.isError ? (
                     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 }}>
                         <StyledText style={styles.textStyle}>{i18n.t('oops')}</StyledText>
-                        <Pressable onPress={() => { void songIndex.refetch(); }}>
+                        <Pressable
+                            onPress={() => { void songIndex.refetch(); }}
+                            accessibilityRole="button"
+                            testID="bookmarks-retry-button"
+                        >
                             <StyledText style={styles.textStyle}>{i18n.t('retry')}</StyledText>
                         </Pressable>
                     </View>
@@ -158,6 +164,7 @@ export default function BookmarkScreen() {
                     <AndroidKeyboardAvoidingView style={styles.screenContainer}>
                     <FlatList
                         ref={scrollViewRef}
+                        testID="bookmarks-list"
                         scrollEnabled={scrollEnabled}
                         data={filteredData}
 
@@ -170,7 +177,7 @@ export default function BookmarkScreen() {
                         ListHeaderComponent={
                             <>
                                 <View style={styles.titleContainer}>
-                                    <StyledText style={styles.textStyle}>{i18n.t('bookmarks')}</StyledText>
+                                    <StyledText style={styles.textStyle} accessibilityRole="header">{i18n.t('bookmarks')}</StyledText>
                                 </View>
                                 <View style={styles.searchBarContainer}>
                                     <View style={styles.searchBarInnerContainer}>
@@ -183,6 +190,7 @@ export default function BookmarkScreen() {
                                             value={search}
                                             onChangeText={setSearch}
                                             style={styles.searchBarInput}
+                                            testID="bookmarks-search-input"
                                             placeholder={i18n.t('search')}
                                             placeholderTextColor={Colors[theme].fadedText}
                                             returnKeyType="search"
@@ -192,7 +200,9 @@ export default function BookmarkScreen() {
                                             <Pressable
                                                 hitSlop={8}
                                                 onPress={() => setSearch('')}
+                                                accessibilityRole="button"
                                                 accessibilityLabel={i18n.t('clear')}
+                                                testID="bookmarks-clear-button"
                                             >
                                                 <Ionicons
                                                     name="close-circle"

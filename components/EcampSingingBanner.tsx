@@ -44,6 +44,8 @@ type EcampSingingBannerViewButtonProps = {
     songRoute: EcampSongRoute;
     label: string;
     onPress: () => void;
+    onDismiss: () => void;
+    dismissLabel: string;
 };
 
 function EcampSingingBannerViewButton({
@@ -52,6 +54,8 @@ function EcampSingingBannerViewButton({
     songRoute,
     label,
     onPress,
+    onDismiss,
+    dismissLabel,
 }: EcampSingingBannerViewButtonProps) {
     const [useLiquidGlass, setUseLiquidGlass] = useState(liquidGlassCapable);
     const glassLayoutConfirmedRef = useRef(false);
@@ -119,6 +123,15 @@ function EcampSingingBannerViewButton({
                         styles.glassButtonInner,
                         pressed && styles.glassButtonPressed,
                     ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    testID="ecamp-banner-view-button"
+                    accessibilityActions={[{ name: 'dismiss', label: dismissLabel }]}
+                    onAccessibilityAction={(event) => {
+                        if (event.nativeEvent.actionName === 'dismiss') {
+                            onDismiss();
+                        }
+                    }}
                 >
                     <StyledText
                         style={styles.buttonText}
@@ -131,7 +144,7 @@ function EcampSingingBannerViewButton({
         );
     }
 
-    return <EcampSingingBannerStaticViewButton onPress={onPress} />;
+    return <EcampSingingBannerStaticViewButton onPress={onPress} onDismiss={onDismiss} />;
 }
 
 export default function EcampSingingBanner() {
@@ -250,6 +263,7 @@ export default function EcampSingingBanner() {
             accessibilityElementsHidden={!isVisible}
             importantForAccessibility={isVisible ? 'auto' : 'no-hide-descendants'}
             collapsable={false}
+            testID="ecamp-banner"
             style={[
                 styles.outer,
                 isLandscape && styles.outerLandscape,
@@ -276,6 +290,8 @@ export default function EcampSingingBanner() {
                                 songRoute={songRoute}
                                 label={i18n.t('viewCurrentSong')}
                                 onPress={openSong}
+                                onDismiss={finishDismiss}
+                                dismissLabel={i18n.t('close')}
                             />
                         ) : null}
                     />

@@ -5,7 +5,9 @@
 # step that would delete a hymnal, publish to a sign, or depend on web.
 flows:
   - bugs/*
+  - plan/*
 excludeTags:
   - not-automatable
+  - fresh-install
 executionOrder:
   continueOnFailure: true

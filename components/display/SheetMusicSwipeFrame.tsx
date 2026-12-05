@@ -34,6 +34,7 @@ function SongPeekLabel({
                 styles.peek,
                 side === 'left' ? styles.peekLeft : styles.peekRight,
             ]}
+            testID={`song-peek-${side}`}
         >
             <StyledText
                 style={{
@@ -126,7 +127,7 @@ export function SheetMusicSwipeFrame({
 
     return (
         <GestureDetector gesture={songSwipeGesture}>
-            <Animated.View collapsable={false} style={[animatedStyle, styles.frame]}>
+            <Animated.View collapsable={false} testID="sheet-music-swipe-frame" style={[animatedStyle, styles.frame]}>
                 {previousSongNumber ? (
                     <SongPeekLabel number={previousSongNumber} side="left" theme={theme} />
                 ) : null}

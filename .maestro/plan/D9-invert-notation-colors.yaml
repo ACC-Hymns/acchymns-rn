@@ -1,0 +1,50 @@
+appId: com.ChristopherW.acchmns
+name: D9 Invert Notation Colors follows the theme
+tags:
+  - automatable
+  - plan
+  - song
+  - theme
+onFlowComplete:
+  - runFlow: ../subflows/restore-defaults.yaml
+---
+# test_plan D9. Dark theme shows Invert Notation Colors and the switch saves. Light theme
+# hides the row (bugs/19-theme-invert-hidden). Whether the sheet colors actually invert is
+# a screenshot check: the flow captures the sheet with the switch off and on.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/set-theme.yaml
+    env:
+      THEME: "dark"
+- assertVisible:
+    id: "theme-invert-switch"
+    checked: false
+- tapOn:
+    id: "theme-invert-switch"
+    point: "20%,50%"
+- assertVisible:
+    id: "theme-invert-switch"
+    checked: true
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- takeScreenshot: sheet-inverted
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/set-theme.yaml
+    env:
+      THEME: "dark"
+- tapOn:
+    id: "theme-invert-switch"
+    point: "20%,50%"
+- assertVisible:
+    id: "theme-invert-switch"
+    checked: false
+- runFlow:
+    file: ../subflows/set-theme.yaml
+    env:
+      THEME: "light"
+- assertNotVisible:
+    id: "theme-invert-switch"

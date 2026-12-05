@@ -1,0 +1,46 @@
+appId: com.ChristopherW.acchmns
+---
+# Puts every preference a plan flow can change back to the plan's setup state:
+# English, system theme, Invert Notation Colors off, legacy number grouping off, Live Hymn Banner on.
+# Flows list this under onFlowComplete so a mid-flow failure cannot leak a
+# dark theme or a Japanese UI into the next flow. Uses ids only, so it works
+# whatever language the app is in.
+- runFlow: launch.yaml
+- runFlow:
+    file: set-language.yaml
+    env:
+      LANG_CODE: "en"
+- runFlow: go-back.yaml
+- tapOn:
+    id: "preferences-theme-row"
+# Invert Notation Colors only exists under the dark theme, so switch it off from there.
+- tapOn:
+    id: "theme-option-dark"
+- runFlow:
+    when:
+      visible:
+        id: "theme-invert-switch"
+        checked: true
+    commands:
+      - tapOn:
+          id: "theme-invert-switch"
+          point: "20%,50%"
+- tapOn:
+    id: "theme-option-system"
+- runFlow: go-back.yaml
+- runFlow:
+    when:
+      visible:
+        id: "preferences-legacy-number-switch"
+        checked: true
+    commands:
+      - tapOn:
+          id: "preferences-legacy-number-switch"
+- runFlow:
+    when:
+      visible:
+        id: "preferences-live-banner-switch"
+        checked: false
+    commands:
+      - tapOn:
+          id: "preferences-live-banner-switch"

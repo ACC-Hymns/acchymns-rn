@@ -31,6 +31,7 @@ export default function BroadcastOptionsScreen() {
     const theme = useColorScheme() ?? 'light';
     const styles = makeStyles(theme as any);
     const navigation = useNavigation();
+    const i18n = useI18n();
     useLayoutEffect(() => {
         if (isIOS26DesignDisabled()) {
 
@@ -38,7 +39,7 @@ export default function BroadcastOptionsScreen() {
                 unstable_headerLeftItems: () => [
                     {
                         type: 'button',
-                        label: 'Back',
+                        label: i18n.t('back'),
                         icon: {
                             type: 'sfSymbol',
                             name: 'chevron.left'
@@ -51,10 +52,9 @@ export default function BroadcastOptionsScreen() {
                 ]
             });
         }
-    }, [navigation, theme]);
+    }, [navigation, theme, i18n]);
     const context = useContext(HymnalContext);
 
-    const i18n = useI18n();
 
     const sortOrderQuery = useHymnalSortOrder();
     const bookKeys = useMemo(() => Object.keys(context?.BOOK_DATA ?? {}), [context?.BOOK_DATA]);
@@ -119,6 +119,10 @@ export default function BroadcastOptionsScreen() {
             onPress={() => {
                 setSelectedHymnal(item);
             }}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: selectedHymnal === item }}
+            accessibilityLabel={book.name.medium}
+            testID={`broadcast-song-hymnal-${item}`}
         >
             <StyledText
                 style={{
@@ -134,7 +138,7 @@ export default function BroadcastOptionsScreen() {
     return (
         <>
             <View style={{ flex: 1, backgroundColor: Colors[theme]['background'] }}>
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
                 <View
                     style={{
                         flex: 1,
@@ -161,6 +165,8 @@ export default function BroadcastOptionsScreen() {
                                 placeholderTextColor={Colors[theme]['fadedText']}
                                 keyboardType="numeric"
                                 maxLength={3}
+                                accessibilityLabel={i18n.t('setSongNumber')}
+                                testID="broadcast-song-number-input"
                                 style={{
                                     backgroundColor: Colors[theme]['settingsButton'],
                                     borderRadius: 12,
@@ -181,6 +187,10 @@ export default function BroadcastOptionsScreen() {
 
                         <Pressable
                             key="all"
+                            accessibilityRole="checkbox"
+                            accessibilityLabel={i18n.t('allVerses')}
+                            accessibilityState={{ checked: selectedVerses[0] === -2 }}
+                            testID="broadcast-song-verse-all"
                             style={{
                                 width: 56,
                                 height: 56,
@@ -214,6 +224,9 @@ export default function BroadcastOptionsScreen() {
                             {Array.from({ length: 12 }, (_, i) => (
                                 <Pressable
                                     key={i + 1}
+                                    accessibilityRole="checkbox"
+                                    accessibilityState={{ checked: selectedVerses.includes(i + 1) }}
+                                    testID={`broadcast-song-verse-${i + 1}`}
                                     style={{
                                         width: BROADCAST_VERSE_SIZE,
                                         height: BROADCAST_VERSE_SIZE,
@@ -253,6 +266,9 @@ export default function BroadcastOptionsScreen() {
                                     broadcast_song_number()
                                 }}
                                 disabled={selectedHymnal.length < 1 || songInput.length < 1}
+                                accessibilityRole="button"
+                                accessibilityState={{ disabled: selectedHymnal.length < 1 || songInput.length < 1 }}
+                                testID="broadcast-song-send-button"
                             >
                                 <Ionicons
                                     name='send'
@@ -265,6 +281,8 @@ export default function BroadcastOptionsScreen() {
                             <TouchableOpacity
                                 style={styles.clearButton}
                                 onPress={clearScreen}
+                                accessibilityRole="button"
+                                testID="broadcast-song-clear-button"
                             >
                                 <Ionicons
                                     name='trash-outline'

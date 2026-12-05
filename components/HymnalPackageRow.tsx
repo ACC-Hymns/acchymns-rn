@@ -76,6 +76,9 @@ const ProgressLine = ({ progress, isIntermediate }: { progress: number; isInterm
                 }
             }}
             style={styles.progressTrack}
+            accessibilityRole="progressbar"
+            accessibilityValue={isIntermediate ? undefined : { min: 0, max: 100, now: Math.round(Math.min(Math.max(progress, 0), 100)) }}
+            testID="hymnal-package-progress"
         >
             {!isIntermediate && (
                 <Animated.View style={[styles.progressFill, { width: widthInterpolate }]} />
@@ -193,6 +196,10 @@ export default function HymnalPackageRow({ item, bookSummary, mode, onComplete }
             style={styles.buttonContainer}
             activeOpacity={0.7}
             disabled={isBusy}
+            accessibilityRole="button"
+            accessibilityLabel={`${displayName}, ${subtitle}`}
+            accessibilityState={{ disabled: isBusy, busy: isBusy }}
+            testID={`hymnal-package-row-${hymnalId}`}
         >
             <View style={[styles.gradient, { position: 'relative', overflow: 'hidden' }]}>
                 <LinearGradient

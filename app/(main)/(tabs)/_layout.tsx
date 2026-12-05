@@ -96,12 +96,14 @@ function RegularAccessoryPlayer({
     onOpenTrack: () => void;
     onLayout?: (event: { nativeEvent: { layout: { height: number } } }) => void;
 }) {
+    const i18n = useI18n();
     return (
         <View
             pointerEvents="box-none"
             style={styles.measurementRoot}
             collapsable={false}
             onLayout={onLayout}
+            testID="now-playing-accessory"
         >
             <View style={[styles.regularAccessorySlot, { backgroundColor: Colors[theme].liquidGlass }]}>
                 <View style={styles.regularAccessory}>
@@ -112,16 +114,28 @@ function RegularAccessoryPlayer({
                             <Ionicons name="musical-notes" size={16} color={Colors[theme].text} />
                         </View>
                     )}
-                    <Pressable style={styles.trackInfo} onPress={onOpenTrack}>
+                    <Pressable
+                        style={styles.trackInfo}
+                        onPress={onOpenTrack}
+                        accessibilityRole="button"
+                        accessibilityLabel={[track.title || i18n.t('nowPlaying'), track.artist || 'Hymnal'].join(', ')}
+                        testID="now-playing-open-song"
+                    >
                         <StyledText numberOfLines={1} style={[styles.trackTitle, { color: Colors[theme].text }]}>
-                            {track.title || 'Now Playing'}
+                            {track.title || i18n.t('nowPlaying')}
                         </StyledText>
                         <StyledText numberOfLines={1} style={[styles.trackArtist, { color: Colors[theme].artistText }]}>
                             {track.artist || 'Hymnal'}
                         </StyledText>
                     </Pressable>
                 </View>
-                <Pressable style={styles.playButton} onPress={onTogglePlayback}>
+                <Pressable
+                    style={styles.playButton}
+                    onPress={onTogglePlayback}
+                    accessibilityRole="button"
+                    accessibilityLabel={playing ? i18n.t('pause') : i18n.t('play')}
+                    testID="now-playing-toggle-button"
+                >
                     <Ionicons
                         name={playing ? 'pause' : 'play'}
                         size={22}
@@ -146,6 +160,7 @@ function MediaBottomAccessoryContent({
     onTogglePlayback: () => void;
     onOpenTrack: () => void;
 }) {
+    const i18n = useI18n();
     const placement = NativeTabs.BottomAccessory.usePlacement?.() ?? 'regular';
     const { activePlacement, usesDualPlacement, setRegularHeight } = useContext(BottomAccessoryLayoutContext);
 
@@ -171,7 +186,9 @@ function MediaBottomAccessoryContent({
                     <Pressable
                         style={[styles.inlineAccessory, { backgroundColor: Colors[theme].liquidGlass }]}
                         onPress={onTogglePlayback}
-                        accessibilityLabel={playing ? 'Pause' : 'Play'}
+                        accessibilityRole="button"
+                        accessibilityLabel={playing ? i18n.t('pause') : i18n.t('play')}
+                        testID="now-playing-toggle-button"
                     >
                         <Ionicons
                             name={playing ? 'pause' : 'play'}
@@ -298,6 +315,7 @@ export default function TabLayout() {
                     </NativeTabs.BottomAccessory>
                 ) : null}
                 <NativeTabs.Trigger name="(home)"
+                    testID="tab-home"
                     contentStyle={{ backgroundColor: Colors[theme].background }}
                 >
                     <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('home')}</NativeTabs.Trigger.Label>
@@ -307,6 +325,7 @@ export default function TabLayout() {
                     }} selectedColor={Colors[theme].tabIconSelected} />
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="search"
+                    testID="tab-search"
                     contentStyle={{ backgroundColor: Colors[theme].background }}
                 >
                     <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('search')}</NativeTabs.Trigger.Label>
@@ -320,6 +339,7 @@ export default function TabLayout() {
                 {discoverPageFlagEnabled && (
                     context?.discoverPageVisited !== true ? (
                         <NativeTabs.Trigger name="discover"
+                            testID="tab-discover"
                             contentStyle={{ backgroundColor: Colors[theme].background }}
                         >
                             <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('discover')}</NativeTabs.Trigger.Label>
@@ -331,6 +351,7 @@ export default function TabLayout() {
                         </NativeTabs.Trigger>
                     ) : (
                         <NativeTabs.Trigger name="discover"
+                            testID="tab-discover"
                             contentStyle={{ backgroundColor: Colors[theme].background }}
                         >
                             <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('discover')}</NativeTabs.Trigger.Label>
@@ -343,6 +364,7 @@ export default function TabLayout() {
                 )}
                
                 <NativeTabs.Trigger name="bookmarks"
+                    testID="tab-bookmarks"
                     contentStyle={{ backgroundColor: Colors[theme].background }}
                 >
                     <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('bookmarks')}</NativeTabs.Trigger.Label>
@@ -352,6 +374,7 @@ export default function TabLayout() {
                     }} selectedColor={Colors[theme].tabIconSelected} />
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="(settings)"
+                    testID="tab-settings"
                     contentStyle={{ backgroundColor: Colors[theme].background }}
                 >
                     <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('settings')}</NativeTabs.Trigger.Label>

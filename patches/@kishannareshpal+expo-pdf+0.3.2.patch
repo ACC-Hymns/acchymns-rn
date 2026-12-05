@@ -337,7 +337,49 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfModule.swift b/
 diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift
 --- a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift
 +++ b/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift
-@@ -17,6 +17,7 @@
+@@ -4,3 +4,41 @@
+ import SwiftUI
+ 
++/// Forwards the scroll view's existing pan delegate, but declines clearly horizontal
++/// pans while zoomed out so the song-swipe gesture above the PDF can begin.
++/// Multi-page sheets (such as XC) otherwise keep the pan for vertical scrolling.
++private final class SongSwipeScrollGate: NSObject, UIGestureRecognizerDelegate {
++  weak var original: UIGestureRecognizerDelegate?
++  var yieldsHorizontalPan: () -> Bool = { false }
++
++  func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
++    if self.yieldsHorizontalPan(), let pan = gestureRecognizer as? UIPanGestureRecognizer {
++      let velocity = pan.velocity(in: pan.view)
++      if abs(velocity.x) > abs(velocity.y) {
++        return false
++      }
++    }
++
++    if let original,
++      original.responds(to: #selector(UIGestureRecognizerDelegate.gestureRecognizerShouldBegin(_:)))
++    {
++      return original.gestureRecognizerShouldBegin?(gestureRecognizer) ?? true
++    }
++    return true
++  }
++
++  override func responds(to aSelector: Selector!) -> Bool {
++    if super.responds(to: aSelector) {
++      return true
++    }
++    return self.original?.responds(to: aSelector) ?? false
++  }
++
++  override func forwardingTarget(for aSelector: Selector!) -> Any? {
++    if let original = self.original, original.responds(to: aSelector) {
++      return original
++    }
++    return super.forwardingTarget(for: aSelector)
++  }
++}
++
+ class KJExpoPdfView: ExpoView {
+@@ -17,6 +55,7 @@
    let onLoadComplete = EventDispatcher()
    let onPageChanged = EventDispatcher()
    let onError = EventDispatcher()
@@ -345,12 +387,13 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
  
    enum ErrorCode: String, Codable {
      case invalidUri = "invalid_uri"
-@@ -29,6 +30,8 @@
+@@ -29,6 +68,9 @@
  
    private var lastLayoutBounds: CGRect = .zero
    private var isFirstLayoutComplete: Bool = false
 +  private var isObservingScrollOffset: Bool = false
 +  private var lastEmittedAtTop: Bool? = nil
++  private let songSwipeGate = SongSwipeScrollGate()
  
    // - MARK: Props
    private var documentURL: URL? = nil
@@ -457,7 +500,7 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
    private func setupListeners() {
      NotificationCenter.default.addObserver(
        self,
-@@ -296,8 +339,80 @@
+@@ -296,8 +377,95 @@
        name: .PDFViewDocumentChanged,
        object: pdfView
      )
@@ -487,6 +530,8 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
 +      return
 +    }
 +
++    self.installSongSwipeGate(on: scrollView)
++
 +    if self.isObservingScrollOffset {
 +      return
 +    }
@@ -498,6 +543,19 @@ diff --git a/node_modules/@kishannareshpal/expo-pdf/ios/KJExpoPdfView.swift b/no
 +      context: nil
 +    )
 +    self.isObservingScrollOffset = true
++  }
++
++  private func installSongSwipeGate(on scrollView: UIScrollView) {
++    scrollView.isDirectionalLockEnabled = true
++    let pan = scrollView.panGestureRecognizer
++    self.songSwipeGate.yieldsHorizontalPan = { [weak self] in
++      guard let self else { return false }
++      return self.isZoomedOut() && !self.isHorizontalModeEnabled
++    }
++    if pan.delegate !== self.songSwipeGate {
++      self.songSwipeGate.original = pan.delegate
++      pan.delegate = self.songSwipeGate
++    }
 +  }
 +
 +  private func removeScrollOffsetObservation() {

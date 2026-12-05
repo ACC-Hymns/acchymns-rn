@@ -1,0 +1,26 @@
+appId: com.ChristopherW.acchmns
+name: H3 Home tab pops out of a book
+tags:
+  - automatable
+  - plan
+  - home
+---
+# test_plan H3. Open a book, then tap Home twice. The first tap selects the tab it is
+# already on, the second pops the stack. The book list is back, not the number grid.
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "hymnal-card-GH"
+- extendedWaitUntil:
+    visible:
+      id: "song-range-1"
+    timeout: 20000
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    id: "tab-home"
+- extendedWaitUntil:
+    visible:
+      id: "hymnal-card-GH"
+    timeout: 10000
+- assertNotVisible:
+    id: "song-range-1"

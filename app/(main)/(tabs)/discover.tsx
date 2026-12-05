@@ -205,6 +205,8 @@ export default function DiscoverScreen() {
                         }
                     }}
                     style={styles.suggestionsSlot}
+                    accessibilityRole="button"
+                    testID="discover-retry-button"
                 >
                     <StyledText style={styles.suggestionButtonText}>
                         {i18n.t('oops')} {i18n.t('retry')}
@@ -218,10 +220,12 @@ export default function DiscoverScreen() {
                         horizontal={true}
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={styles.suggestionsListContent}
-                        renderItem={({ item }) => (
+                        renderItem={({ item, index }) => (
                             <Pressable
                                 style={styles.suggestionButton}
                                 onPress={() => handleSuggestionPress(item)}
+                                accessibilityRole="button"
+                                testID={`discover-suggestion-${index}`}
                             >
                                 <StyledText style={styles.suggestionButtonText}>
                                     {item}
@@ -253,6 +257,7 @@ export default function DiscoverScreen() {
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                         <TextInput
                             ref={promptInputRef}
+                            testID="discover-prompt-input"
                             style={styles.promptInput}
                             placeholderTextColor={Colors[theme].fadedText}
                             onChangeText={setPrompt}
@@ -270,6 +275,8 @@ export default function DiscoverScreen() {
                     >
                         <TouchableOpacity
                             style={[styles.filterButton, { flexDirection: 'row', alignItems: 'center' }]}
+                            accessibilityRole="button"
+                            testID="discover-filters-button"
                             onPress={() => {
                                 void KeyboardController.dismiss();
                                 handlePress();
@@ -286,6 +293,9 @@ export default function DiscoverScreen() {
                             {prompt.trim().length > 0 && !loading && (
                                 <TouchableOpacity
                                     style={styles.promptButton}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={i18n.t('send')}
+                                    testID="discover-send-button"
                                     onPress={() => {
                                         void KeyboardController.dismiss().then(() => {
                                             sendPrompt(prompt);
@@ -321,6 +331,7 @@ export default function DiscoverScreen() {
                     <AndroidKeyboardAvoidingView style={styles.listAvoidingView}>
                     <FlatList
                         ref={scrollViewRef}
+                        testID="discover-results-list"
                         data={dataSource}
                         contentInsetAdjustmentBehavior="always"
                         automaticallyAdjustKeyboardInsets
@@ -334,11 +345,13 @@ export default function DiscoverScreen() {
                         }
                         keyboardShouldPersistTaps="always"
                         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-                        renderItem={({ item }: { item: DiscoverSongInfo }) => (
+                        renderItem={({ item, index }: { item: DiscoverSongInfo; index: number }) => (
                             <View>
                                 <GenericGradientButton
                                     primaryColor={item.book.primaryColor}
                                     secondaryColor={item.book.secondaryColor}
+                                    testID={`discover-result-${index}-${item.book.name.short}-${item.number}`}
+                                    accessibilityLabel={`${item.title}, ${item.book.name.medium}, #${item.number}`}
                                     onPress={() => {
                                         if (isNavigating) return;
                                         if (item.book.name.short && item.number) {
@@ -419,7 +432,7 @@ export default function DiscoverScreen() {
                         ListHeaderComponent={
                             <>
                                 <View style={styles.titleContainer}>
-                                    <StyledText style={styles.textStyle}>{i18n.t('discover')}</StyledText>
+                                    <StyledText style={styles.textStyle} accessibilityRole="header">{i18n.t('discover')}</StyledText>
                                     {dataSource.length > 0 && (
                                         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                                             <StyledText style={styles.subtitleTextStyle}>

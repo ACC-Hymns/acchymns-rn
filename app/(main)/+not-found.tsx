@@ -12,7 +12,7 @@ export default function NotFoundScreen() {
       <Stack.Screen options={{ title: i18n.t('oops') }} />
       <ThemedView style={styles.container}>
         <ThemedText type="title">{i18n.t('screenDoesntExist')}</ThemedText>
-        <Link href="/" style={styles.link}>
+        <Link href="/" style={styles.link} accessibilityRole="link" testID="not-found-home-link">
           <ThemedText type="link">{i18n.t('goToHomeScreen')}</ThemedText>
         </Link>
       </ThemedView>

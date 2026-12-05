@@ -1,0 +1,58 @@
+appId: com.ChristopherW.acchmns
+name: D3 Slow swipes change the song
+tags:
+  - automatable
+  - plan
+  - song
+---
+# test_plan D3. From GH 1, three slow left swipes land on 4 and three right swipes return
+# to 1. Each stop is checked through the song screen's testID. iOS swipes belong to
+# SheetMusicSwipeFrame, Android's to the PDF viewer; the outcome has to be identical.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- swipe:
+    direction: LEFT
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-2"
+    timeout: 15000
+- swipe:
+    direction: LEFT
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-3"
+    timeout: 15000
+- swipe:
+    direction: LEFT
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-4"
+    timeout: 15000
+- swipe:
+    direction: RIGHT
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-3"
+    timeout: 15000
+- swipe:
+    direction: RIGHT
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-2"
+    timeout: 15000
+- swipe:
+    direction: RIGHT
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-1"
+    timeout: 15000

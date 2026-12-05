@@ -3,6 +3,8 @@ export function IosDisplayMoreMenu(_props: {
     iconColor: string;
     bookmarkLabel: string;
     reportIssueLabel: string;
+    shareLabel: string;
+    moreOptionsLabel: string;
     onToggleBookmark: () => void;
     onShare: () => void;
     onReportIssue: () => void;

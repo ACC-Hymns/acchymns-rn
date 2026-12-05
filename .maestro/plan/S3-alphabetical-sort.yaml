@@ -1,0 +1,71 @@
+appId: com.ChristopherW.acchmns
+name: S3 Alphabetical and topical sort
+tags:
+  - automatable
+  - plan
+  - selection
+---
+# test_plan S3 and S4. The book menu switches Gospel Hymns to Alphabetical, a title row
+# opens its song, and Numerical restores the number groups.
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "hymnal-card-GH"
+- extendedWaitUntil:
+    visible:
+      id: "hymnal-more-menu-button"
+    timeout: 20000
+- tapOn:
+    id: "hymnal-more-menu-button"
+- tapOn: "Alphabetical"
+- extendedWaitUntil:
+    visible:
+      id: "song-row-GH-.*"
+    timeout: 20000
+- assertNotVisible:
+    id: "song-range-1"
+- takeScreenshot: alphabetical
+- tapOn:
+    id: "song-row-GH-.*"
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-.*"
+    timeout: 20000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible:
+      id: "hymnal-more-menu-button"
+    timeout: 10000
+- tapOn:
+    id: "hymnal-more-menu-button"
+- tapOn: "Numerical"
+- extendedWaitUntil:
+    visible:
+      id: "song-range-1"
+    timeout: 20000
+# S4: Topical is offered only by books with an index. Check every seeded book's menu and
+# take a screenshot of each so the two platforms' menus can be compared. When Topical is
+# present, selecting it must show topic sections.
+- tapOn:
+    id: "selection-back-button"
+- tapOn:
+    id: "hymnal-card-HG"
+- extendedWaitUntil:
+    visible:
+      id: "hymnal-more-menu-button"
+    timeout: 20000
+- tapOn:
+    id: "hymnal-more-menu-button"
+- assertVisible: "Alphabetical"
+- takeScreenshot: sort-menu-HG
+- runFlow:
+    when:
+      visible: "Topical"
+    commands:
+      - tapOn: "Topical"
+      - extendedWaitUntil:
+          visible:
+            id: "topic-.*"
+          timeout: 20000
+      - tapOn:
+          id: "hymnal-more-menu-button"
+      - tapOn: "Numerical"

@@ -22,6 +22,7 @@ export default function HelpScreen() {
     const styles = makeStyles(theme as any);
     const router = useRouter();
     const context = useContext(HymnalContext);const navigation = useNavigation();
+    const i18n = useI18n();
     useLayoutEffect(() => {
         if (isIOS26DesignDisabled()) {
 
@@ -29,7 +30,7 @@ export default function HelpScreen() {
                 unstable_headerLeftItems: () => [
                     {
                         type: 'button',
-                        label: 'Back',
+                        label: i18n.t('back'),
                         icon: {
                             type: 'sfSymbol',
                             name: 'chevron.left'
@@ -42,9 +43,8 @@ export default function HelpScreen() {
                 ]
             });
         }
-    }, [navigation, router, theme]);
+    }, [navigation, router, theme, i18n]);
 
-    const i18n = useI18n();
     useLayoutEffect(() => {
         navigation.setOptions({
             title: i18n.t('help'),
@@ -57,7 +57,7 @@ export default function HelpScreen() {
             <View style={{ flex: 1, backgroundColor: Colors[theme]['background'] }}>
                 <ScrollView style={styles.scrollView}>
                     <View style={{}}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('general')}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('general')}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         <TouchableHighlight
@@ -65,6 +65,8 @@ export default function HelpScreen() {
                                 Linking.openURL('https://forms.gle/Ezh7d8LFsN5eKdo87');
                             }}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="link"
+                            testID="help-report-bug"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.settingsText}>{i18n.t('reportBug')}</StyledText>
@@ -77,6 +79,8 @@ export default function HelpScreen() {
                                 Linking.openURL('https://forms.gle/1t7rtUkNaksEUtPEA');
                             }}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="link"
+                            testID="help-request-book"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.settingsText}>{i18n.t('requestBook')}</StyledText>
@@ -89,6 +93,8 @@ export default function HelpScreen() {
                                 Linking.openURL('https://docs.google.com/document/d/1zWztUrFOr_6ksqDDm4EbQ0jk7trwofaVeeSybcD5PcA');
                             }}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="link"
+                            testID="help-privacy-policy"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.settingsText}>{i18n.t('privacyPolicy')}</StyledText>
@@ -124,6 +130,8 @@ export default function HelpScreen() {
                                 }
                             }}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="button"
+                            testID="help-posthog-opt-in"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.settingsText}>{context?.postHogOptedIn ? i18n.t('posthogOptIn') : i18n.t('posthogOptOut')}</StyledText>
@@ -131,7 +139,7 @@ export default function HelpScreen() {
                         </TouchableHighlight>
                     </View>
                     <View style={{ marginTop: 24 }}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('debug')}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('debug')}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         <TouchableHighlight
@@ -155,6 +163,8 @@ export default function HelpScreen() {
                                 ]);
                             }}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="button"
+                            testID="help-clear-cache"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.destructiveSettingsText}>{i18n.t('clearCache')}</StyledText>
@@ -190,6 +200,8 @@ export default function HelpScreen() {
                                 ]);
                             }}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="button"
+                            testID="help-delete-hymnals"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.destructiveSettingsText}>{i18n.t('deleteHymnals')}</StyledText>
@@ -226,6 +238,8 @@ export default function HelpScreen() {
                                 ]);
                             }}
                             underlayColor={Colors[theme].divider}
+                            accessibilityRole="button"
+                            testID="help-reset-data"
                         >
                             <View style={styles.settingsItem}>
                                 <StyledText style={styles.destructiveSettingsText}>{i18n.t('resetData')}</StyledText>

@@ -28,7 +28,11 @@ export function HymnalMoreMenu({ bookSummary, sortMode, onSortModeChange }: Hymn
         <>
             <DropdownMenu.Root>
                 <DropdownMenu.Trigger>
-                    <HeaderButton onPress={() => { }}>
+                    <HeaderButton
+                        onPress={() => { }}
+                        accessibilityLabel={i18n.t('moreOptions')}
+                        testID="hymnal-more-menu-button"
+                    >
                         <Ionicons
                             name="ellipsis-horizontal"
                             size={24}

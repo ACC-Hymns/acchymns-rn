@@ -108,7 +108,7 @@ export function DiscoverFiltersBottomSheet({
             <BottomSheetView style={styles.contentContainer}>
                 <View style={{ width: '100%' }}>
                     <View>
-                        <StyledText style={styles.bottomSheetHeaderText}>
+                        <StyledText style={styles.bottomSheetHeaderText} accessibilityRole="header">
                             {i18n.t('filters')}
                         </StyledText>
                     </View>
@@ -124,6 +124,10 @@ export function DiscoverFiltersBottomSheet({
                                 renderItem={({ item }) => (
                                     <TouchableHighlight
                                         underlayColor={Colors[theme].divider}
+                                        accessibilityRole="checkbox"
+                                        accessibilityLabel={context?.BOOK_DATA[item]?.name.medium || item}
+                                        accessibilityState={{ checked: queuedChanges.includes(item) }}
+                                        testID={`filter-hymnal-${item}`}
                                         onPress={() => {
                                             if (queuedChanges.includes(item)) {
                                                 setQueuedChanges(queuedChanges.filter((h) => h !== item));
@@ -161,12 +165,17 @@ export function DiscoverFiltersBottomSheet({
                                 } else {
                                     bottomSheetModalRef.current?.dismiss();
                                 }
-                            }} style={styles.resetButton}>
+                            }}
+                            style={styles.resetButton}
+                            accessibilityRole="button"
+                            testID="filters-reset-button">
                                 <StyledText style={styles.resetButtonText}>{queuedChanges.length > 0 ? i18n.t('clear') : i18n.t('cancel')}</StyledText>
                             </TouchableOpacity>
                             <TouchableOpacity
                                 onPress={handleApplyChanges}
                                 style={[styles.applyButton]}
+                                accessibilityRole="button"
+                                testID="filters-apply-button"
                             >
                                 <StyledText style={styles.applyButtonText}>{i18n.t('confirm')}</StyledText>
                             </TouchableOpacity>

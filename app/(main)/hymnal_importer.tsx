@@ -156,6 +156,8 @@ export default function HymnalImporter() {
                     </StyledText>
                     <TouchableOpacity
                         onPress={() => refetch()}
+                        accessibilityRole="button"
+                        testID="hymnal-importer-retry-button"
                         style={{
                             marginTop: 20,
                             paddingVertical: 10,
@@ -175,6 +177,7 @@ export default function HymnalImporter() {
         <View style={styles.screenContainer}>
             {isPresented && (
                 <SectionList
+                    testID="hymnal-importer-list"
                     sections={sections}
                     keyExtractor={(item) => item.id}
                     contentContainerStyle={[styles.scrollView, { flexGrow: 1 }]}
@@ -189,7 +192,7 @@ export default function HymnalImporter() {
                         </View>
                     )}
                     ListEmptyComponent={(
-                        <View style={{ alignItems: 'center', paddingTop: 40 }}>
+                        <View style={{ alignItems: 'center', paddingTop: 40 }} testID="hymnal-importer-empty-state">
                             <Ionicons name="checkmark-circle-outline" size={56} color={Colors[theme]['fadedText']} />
                             <StyledText style={[styles.descriptionText, { marginTop: 16 }]}>
                                 {i18n.t('allHymnalsUpToDate')}
@@ -198,7 +201,7 @@ export default function HymnalImporter() {
                     )}
                     renderSectionHeader={({ section: { title } }) => (
                         title ? (
-                            <StyledText style={styles.sectionTitle}>{title}</StyledText>
+                            <StyledText style={styles.sectionTitle} accessibilityRole="header">{title}</StyledText>
                         ) : null
                     )}
                     renderItem={({ item, section }) => (

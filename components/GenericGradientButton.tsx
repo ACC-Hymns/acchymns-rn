@@ -9,6 +9,9 @@ interface GenericGradientButtonProps {
     secondaryColor: string;
     children?: React.ReactNode;
     style?: StyleProp<ViewStyle>;
+    testID?: string;
+    accessibilityLabel?: string;
+    accessibilityHint?: string;
 }
 
 const GenericGradientButton: React.FC<GenericGradientButtonProps> = ({
@@ -17,7 +20,10 @@ const GenericGradientButton: React.FC<GenericGradientButtonProps> = ({
     primaryColor,
     secondaryColor,
     style,
-    children
+    children,
+    testID,
+    accessibilityLabel,
+    accessibilityHint,
 }) => {
     return (
             <TouchableOpacity
@@ -28,6 +34,10 @@ const GenericGradientButton: React.FC<GenericGradientButtonProps> = ({
                 onLongPress={onLongPress}
                 style={[style, styles.buttonContainer]}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={accessibilityLabel}
+                accessibilityHint={accessibilityHint}
+                testID={testID}
             >
                 <LinearGradient
                     colors={[primaryColor, secondaryColor]}

@@ -68,7 +68,7 @@ export default function ReleaseTagScreen() {
             unstable_headerLeftItems: () => [
                 {
                     type: 'button',
-                    label: 'Back',
+                    label: i18n.t('back'),
                     icon: {
                         type: 'sfSymbol',
                         name: 'chevron.left',
@@ -80,7 +80,7 @@ export default function ReleaseTagScreen() {
                 },
             ],
         });
-    }, [navigation, theme]);
+    }, [navigation, theme, i18n]);
 
     const { data: releases, status } = useQuery({
         queryKey: ['hymnal-release-tags'],
@@ -164,7 +164,7 @@ export default function ReleaseTagScreen() {
                 <StyledText style={styles.descriptionText}>{i18n.t('hymnalReleaseTagDescription')}</StyledText>
 
                 <View style={{ marginTop: 16 }}>
-                    <StyledText style={styles.settingsLabel}>{i18n.t('customReleaseTag').toUpperCase()}</StyledText>
+                    <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('customReleaseTag').toUpperCase()}</StyledText>
                 </View>
                 <View style={[styles.settingsContainer, styles.customTagContainer]}>
                     <TextInput
@@ -174,6 +174,8 @@ export default function ReleaseTagScreen() {
                         placeholderTextColor={Colors[theme].fadedText}
                         autoCapitalize="none"
                         autoCorrect={false}
+                        accessibilityLabel={i18n.t('customReleaseTag')}
+                        testID="release-tag-input"
                         style={[styles.customTagInput, { color: Colors[theme].text }]}
                     />
                     <TouchableHighlight
@@ -184,6 +186,8 @@ export default function ReleaseTagScreen() {
                             applyTag(customTag.trim());
                         }}
                         underlayColor={Colors[theme].divider}
+                        accessibilityRole="button"
+                        testID="release-tag-apply-button"
                     >
                         <View style={styles.applyButton}>
                             <StyledText style={styles.applyButtonText}>{i18n.t('apply')}</StyledText>
@@ -192,7 +196,7 @@ export default function ReleaseTagScreen() {
                 </View>
 
                 <View style={{ marginTop: 24 }}>
-                    <StyledText style={styles.settingsLabel}>{i18n.t('hymnalReleaseTag').toUpperCase()}</StyledText>
+                    <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('hymnalReleaseTag').toUpperCase()}</StyledText>
                 </View>
                 <View style={styles.settingsContainer}>
                     {status === 'pending' && (
@@ -215,6 +219,9 @@ export default function ReleaseTagScreen() {
                             <TouchableHighlight
                                 onPress={() => applyTag(tag)}
                                 underlayColor={Colors[theme].divider}
+                                accessibilityRole="radio"
+                                accessibilityState={{ selected: selectedTag === tag }}
+                                testID={`release-tag-option-${tag}`}
                             >
                                 <View style={styles.settingsItem}>
                                     <View style={{ flex: 1, paddingRight: 12 }}>

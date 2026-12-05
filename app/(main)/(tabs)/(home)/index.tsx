@@ -20,6 +20,7 @@ import { useEcampBannerScrollContentInset } from '@/hooks/useEcampBannerScrollCo
 import { reconcileHymnalOrder } from '@/scripts/hymnalSort';
 import { updateHymnalSortOrderCache, useHymnalSortOrder } from '@/hooks/useHymnalSortOrder';
 import { useQueryClient } from '@tanstack/react-query';
+import { useHymnalUpdates } from '@/hooks/useHymnalUpdates';
 
 export default function HomeScreen() {
 
@@ -31,6 +32,11 @@ export default function HomeScreen() {
     const i18n = useI18n();
     const hymnalCoverImagesEnabled = isFeatureFlagEnabled(useAppFeatureFlag('hymnal-cover-images'));
     const addHymnalBottomInset = useEcampBannerScrollContentInset(30);
+    const { data: hymnalUpdates } = useHymnalUpdates();
+    const hymnalUpdateCount = hymnalUpdates?.outdatedHymnals.length ?? 0;
+    const addHymnalLabel = hymnalUpdateCount > 0
+        ? `${i18n.t('addHymnal')}, ${i18n.t('updatesAvailable')}: ${hymnalUpdateCount}`
+        : i18n.t('addHymnal');
 
     // before rendering, check if the user has any books
     // if not, push the user to the hymnal importer
@@ -72,6 +78,7 @@ export default function HomeScreen() {
                     <GradientButton
                         onPress={() => router.push(`/selection/${item}`)}
                         key={item}
+                        testID={`hymnal-card-${item}`}
                         title={context?.BOOK_DATA?.[item].name.medium || ""}
                         primaryColor={context?.BOOK_DATA?.[item].primaryColor || ""}
                         secondaryColor={context?.BOOK_DATA?.[item].secondaryColor || ""}
@@ -129,12 +136,13 @@ export default function HomeScreen() {
                 style={styles.scrollView}
                 contentInsetAdjustmentBehavior='always'
                 ref={scrollableRef}
+                testID="home-scroll-view"
             >
                 <View style={styles.titleContainer}>
-                    <StyledText style={styles.textStyle}>{i18n.t('home')}</StyledText>
+                    <StyledText style={styles.textStyle} accessibilityRole="header" testID="home-title">{i18n.t('home')}</StyledText>
                 </View>
                 {isInitialLoad ? (
-                    <View>
+                    <View testID="home-loading-skeleton" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                         {[1, 2, 3, 4].map((index) => (
                             <RNAnimated.View
                                 key={index}
@@ -149,7 +157,7 @@ export default function HomeScreen() {
                         ))}
                     </View>
                 ) : gridData.length === 0 ? (
-                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 20 }}>
+                    <View testID="home-empty-state" style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 20 }}>
                         <StyledText style={styles.fadedText}>{i18n.t('noHymnals')}</StyledText>
                         <View style={{ height: 5 }} />
                         <StyledText style={styles.descriptionText}>{i18n.t('addHymnalSubtitle')}</StyledText>
@@ -175,6 +183,9 @@ export default function HomeScreen() {
                     <TouchableOpacity
                         onPress={() => router.push('/hymnal_importer')}
                         style={{ position: 'relative' }}
+                        accessibilityRole="button"
+                        accessibilityLabel={addHymnalLabel}
+                        testID="add-hymnal-button"
                     >
                         <Ionicons
                             name="add-circle-outline"

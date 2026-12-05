@@ -32,7 +32,7 @@ export default function LanguageScreen() {
                 unstable_headerLeftItems: () => [
                     {
                         type: 'button',
-                        label: 'Back',
+                        label: i18n.t('back'),
                         icon: {
                             type: 'sfSymbol',
                             name: 'chevron.left'
@@ -45,14 +45,14 @@ export default function LanguageScreen() {
                 ]
             });
         }
-    }, [navigation, router, theme]);
+    }, [i18n, navigation, router, theme]);
 
     return (
         <>
             <View style={{ flex: 1, backgroundColor: Colors[theme]['background'] }}>
                 <ScrollView style={styles.scrollView}>
                     <View style={{}}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('language').toUpperCase()}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('language').toUpperCase()}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         {supportedLanguages.map((language) => (
@@ -60,6 +60,9 @@ export default function LanguageScreen() {
                                 <TouchableHighlight
                                     onPress={() => context?.setLanguageOverride(language)}
                                     underlayColor={Colors[theme].divider}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{ selected: displayedLanguage === language }}
+                                    testID={`language-row-${language}`}
                                 >
                                     <View style={styles.settingsItem}>
                                         <StyledText style={styles.settingsText}>

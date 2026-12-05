@@ -15,6 +15,7 @@ export default function ThemeScreen() {
     const theme = useColorScheme() ?? 'light';
     const styles = makeStyles(theme as any);
     const navigation = useNavigation();
+    const i18n = useI18n();
     useLayoutEffect(() => {
         if (isIOS26DesignDisabled()) {
 
@@ -22,7 +23,7 @@ export default function ThemeScreen() {
                 unstable_headerLeftItems: () => [
                     {
                         type: 'button',
-                        label: 'Back',
+                        label: i18n.t('back'),
                         icon: {
                             type: 'sfSymbol',
                             name: 'chevron.left'
@@ -35,10 +36,9 @@ export default function ThemeScreen() {
                 ]
             });
         }
-    }, [navigation, theme]);
+    }, [navigation, theme, i18n]);
     const context = useContext(HymnalContext);
 
-    const i18n = useI18n();
 
     const selectedTheme = context?.themeOverride ?? 'system';
 
@@ -51,7 +51,7 @@ export default function ThemeScreen() {
             <View style={{ flex: 1, backgroundColor: Colors[theme]['background'] }}>
                 <ScrollView style={styles.scrollView}>
                     <View style={{}}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('theme').toUpperCase()}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('theme').toUpperCase()}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         {supportedThemes.map((themeItem) => (
@@ -59,6 +59,9 @@ export default function ThemeScreen() {
                                 <TouchableHighlight
                                     onPress={() => context?.setThemeOverride(themeItem)}
                                     underlayColor={Colors[theme].divider}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{ selected: selectedTheme === themeItem }}
+                                    testID={`theme-option-${themeItem}`}
                                 >
                                     <View style={styles.settingsItem}>
                                         <StyledText style={styles.settingsText}>
@@ -78,16 +81,19 @@ export default function ThemeScreen() {
                     {theme === 'dark' && (
                         <>
                             <View style={{ marginTop: 24 }}>
-                                <StyledText style={styles.settingsLabel}>{i18n.t('other').toUpperCase()}</StyledText>
+                                <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('other').toUpperCase()}</StyledText>
                             </View>
                             <View style={[styles.settingsContainer]}>
                                 <TouchableHighlight
                                     underlayColor={Colors[theme].divider}
+                                    accessible={false}
                                 >
                                     <View style={styles.settingsItem}>
-                                        <StyledText style={styles.settingsText}>{i18n.t('invertSheetMusic')}</StyledText>
+                                        <StyledText style={styles.settingsText} accessible={false}>{i18n.t('invertSheetMusic')}</StyledText>
                                         <View>
                                             <Switch
+                                                accessibilityLabel={i18n.t('invertSheetMusic')}
+                                                testID="theme-invert-switch"
                                                 trackColor={{ true: Platform.OS === 'ios' ? Colors[theme].primary : Colors[theme].primaryFaded }}
                                                 thumbColor={Platform.OS === 'ios' ? 'white' : context?.invertSheetMusic ? Colors[theme].primary : Colors[theme].fadedIcon}
                                                 value={context?.invertSheetMusic ?? false}

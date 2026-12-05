@@ -1,0 +1,38 @@
+appId: com.ChristopherW.acchmns
+name: D6 Notes sheet plays each voice
+tags:
+  - automatable
+  - plan
+  - song
+---
+# test_plan D6. The Notes tab lists one button per pitch for GH 1 (G3, B3, D4, G4) plus Play
+# All. Each is tapped and the sheet stays open and responsive. Whether the right pitch
+# sounds, and whether a note sticks after leaving the screen, is a listening check.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- runFlow: ../subflows/open-music-sheet.yaml
+- assertVisible: "Notes"
+- assertVisible:
+    id: "music-sheet-play-all-notes"
+- assertVisible:
+    id: "music-sheet-note-0"
+    text: "Play G3"
+- tapOn:
+    id: "music-sheet-note-0"
+- tapOn:
+    id: "music-sheet-note-1"
+- tapOn:
+    id: "music-sheet-note-2"
+- tapOn:
+    id: "music-sheet-note-3"
+- tapOn:
+    id: "music-sheet-play-all-notes"
+- assertVisible:
+    id: "music-sheet-note-3"
+- runFlow: ../subflows/close-music-sheet.yaml
+- assertVisible:
+    id: "song-screen-GH-1"

@@ -225,14 +225,14 @@ export function FeatureIntroPager({ slides, onComplete, onSkip }: FeatureIntroPa
         <View style={[styles.root, { backgroundColor: Colors[theme].background }]}>
             <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
                 <View style={styles.topBarSpacer} />
-                <Pressable onPress={onSkip} hitSlop={12} accessibilityRole="button">
+                <Pressable onPress={onSkip} hitSlop={12} accessibilityRole="button" testID="feature-intro-skip-button">
                     <StyledText style={[styles.skipText, { color: Colors[theme].primary }]}>
                         {i18n.t('featureIntroSkip')}
                     </StyledText>
                 </Pressable>
             </View>
 
-            <View style={styles.pagerViewport}>
+            <View style={styles.pagerViewport} testID="feature-intro-pager">
                 <GestureDetector gesture={panGesture}>
                     <Animated.View style={[styles.track, { width: width * slideCount }, trackStyle]}>
                         {slides.map((item) => (
@@ -245,7 +245,12 @@ export function FeatureIntroPager({ slides, onComplete, onSkip }: FeatureIntroPa
             </View>
 
             <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-                <View style={styles.dots}>
+                <View
+                    style={styles.dots}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    testID="feature-intro-dots"
+                >
                     {slides.map((slide, index) => (
                         <PageDot
                             key={slide.id}
@@ -261,6 +266,7 @@ export function FeatureIntroPager({ slides, onComplete, onSkip }: FeatureIntroPa
                     onPress={handlePrimaryAction}
                     style={[styles.primaryButton, { backgroundColor: Colors[theme].primary }]}
                     accessibilityRole="button"
+                    testID={isLastPage ? 'feature-intro-get-started-button' : 'feature-intro-next-button'}
                 >
                     <StyledText style={styles.primaryButtonText}>
                         {isLastPage ? i18n.t('featureIntroGetStarted') : i18n.t('featureIntroNext')}

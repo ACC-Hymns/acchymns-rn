@@ -380,6 +380,9 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                                     onPress={() => bottomSheetModalRef.current?.dismiss()}
                                     activeOpacity={0.9}
                                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={i18n.t('close')}
+                                    testID="music-sheet-close-button"
                                 >
                                     <Ionicons name="close" size={22} color={Colors[theme].icon} />
                                 </TouchableOpacity>
@@ -392,6 +395,8 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                                     height: 32,
                                 }}
                                 appearance={theme}
+                                testID="music-sheet-segmented-control"
+                                accessibilityLabel={i18n.t('sheetMusic')}
                                 selectedIndex={activeSegmentIndex}
                                 values={musicSegments}
                                 onChange={(event) => {
@@ -406,6 +411,8 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                                             note={'' as Note}
                                             clef="none"
                                             onClick={() => playAllNotes()}
+                                            accessibilityLabel={i18n.t('playAllNotes')}
+                                            testID="music-sheet-play-all-notes"
                                         />
                                         <StyledText style={{ fontSize: 18, color: Colors[theme].text }}>
                                             {i18n.t('all')}
@@ -417,6 +424,8 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                                                 note={note as Note}
                                                 clef={getClef(note)}
                                                 onClick={() => playNote(note)}
+                                                accessibilityLabel={i18n.t('playNote', { note })}
+                                                testID={`music-sheet-note-${index}`}
                                             />
                                             <StyledText style={{ fontSize: 18, color: Colors[theme].text }}>
                                                 {note}
@@ -429,6 +438,9 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                                 <View style={styles.pianoTab}>
                                     <TouchableOpacity
                                         style={{ marginTop: 8 }}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={isPianoPlaying ? i18n.t('pause') : i18n.t('play')}
+                                        testID="music-sheet-piano-play-button"
                                         onPress={() => {
                                             logPlayback('sheet: play button pressed', {
                                                 selectedIndex,
@@ -458,6 +470,14 @@ export const DisplayMusicSheet = forwardRef<DisplayMusicSheetHandle, DisplayMusi
                                             maximumValue={pianoDuration || 1}
                                             step={1}
                                             disabled={!canSeekPiano}
+                                            accessibilityLabel={i18n.t('playbackPosition')}
+                                            accessibilityValue={{
+                                                min: 0,
+                                                max: Math.round(pianoDuration || 1),
+                                                now: Math.round(pianoPosition),
+                                                text: `${formatTime(pianoPosition)} / ${formatTime(pianoDuration)}`,
+                                            }}
+                                            testID="piano-slider"
                                             onValueChange={(value: number) => {
                                                 setPianoSeekOverride(value);
                                             }}

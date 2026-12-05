@@ -1,0 +1,47 @@
+appId: com.ChristopherW.acchmns
+name: P1 Preference toggles persist
+tags:
+  - automatable
+  - plan
+  - settings
+onFlowComplete:
+  - runFlow: ../subflows/restore-defaults.yaml
+---
+# test_plan P1. Legacy number grouping and Live Hymn Banner save across a relaunch.
+# Language and theme persistence are P2 and D9. Restore puts both switches back.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-settings-row.yaml
+    env:
+      ROW: "settings-preferences-row"
+- assertVisible:
+    id: "preferences-legacy-number-switch"
+    checked: false
+- assertVisible:
+    id: "preferences-live-banner-switch"
+    checked: true
+- tapOn:
+    id: "preferences-legacy-number-switch"
+- tapOn:
+    id: "preferences-live-banner-switch"
+- assertVisible:
+    id: "preferences-legacy-number-switch"
+    checked: true
+- assertVisible:
+    id: "preferences-live-banner-switch"
+    checked: false
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-settings-row.yaml
+    env:
+      ROW: "settings-preferences-row"
+- assertVisible:
+    id: "preferences-legacy-number-switch"
+    checked: true
+- assertVisible:
+    id: "preferences-live-banner-switch"
+    checked: false
+- assertVisible:
+    id: "preferences-language-row"
+- assertVisible:
+    id: "preferences-theme-row"

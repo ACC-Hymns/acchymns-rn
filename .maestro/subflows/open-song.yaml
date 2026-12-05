@@ -1,0 +1,12 @@
+appId: com.ChristopherW.acchmns
+---
+# Opens ${BOOK} ${NUMBER} through the acchymns:/// deep link (empty host; see K2 for the two-slash form) and waits for the
+# song screen. testID song-screen-{book}-{number} names the song on screen.
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: "acchymns:///display/${BOOK}/${NUMBER}"
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-${BOOK}-${NUMBER}"
+    timeout: 25000

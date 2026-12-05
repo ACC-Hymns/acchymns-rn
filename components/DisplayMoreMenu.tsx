@@ -42,6 +42,8 @@ export function DisplayMoreMenu({
                     iconColor={iconColor}
                     bookmarkLabel={bookmarkLabel}
                     reportIssueLabel={i18n.t('reportIssue')}
+                    shareLabel={i18n.t('share')}
+                    moreOptionsLabel={i18n.t('moreOptions')}
                     onToggleBookmark={toggleBookmark}
                     onShare={shareSong}
                     onReportIssue={openReportIssueAfterMenuCloses}
@@ -56,7 +58,13 @@ export function DisplayMoreMenu({
                     }}
                 >
                     <DropdownMenu.Trigger>
-                    <TouchableOpacity onPress={() => { }} hitSlop={10}>
+                    <TouchableOpacity
+                            onPress={() => { }}
+                            hitSlop={10}
+                            accessibilityRole="button"
+                            accessibilityLabel={i18n.t('moreOptions')}
+                            testID="song-more-menu-button"
+                        >
                             <Ionicons
                                 name="ellipsis-horizontal"
                                 size={24}
