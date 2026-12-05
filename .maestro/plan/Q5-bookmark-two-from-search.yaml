@@ -1,0 +1,68 @@
+appId: com.ChristopherW.acchmns
+name: Q5 Q6 Q7 Bookmarks from Search
+tags:
+  - automatable
+  - plan
+  - search
+  - bookmarks
+  - bug
+onFlowComplete:
+  - runFlow: ../subflows/remove-all-bookmarks.yaml
+---
+# test_plan Q5, Q6 and Q7 (bugs/07-bookmark-overwrite and bugs/17-bookmark-sort).
+# Q5: long-press two "bless" results and bookmark both; Bookmarks lists both, Bless His Holy
+#     Name above Bless Me Now.
+# Q7: bookmarking the same song again offers Remove Bookmark, so there is one entry.
+# Q6: removing one leaves the other, and a relaunch keeps the list.
+- runFlow: ../subflows/launch.yaml
+- runFlow: ../subflows/remove-all-bookmarks.yaml
+- runFlow:
+    file: ../subflows/search-for.yaml
+    env:
+      QUERY: "bless"
+- extendedWaitUntil:
+    visible:
+      id: "song-result-GH-23"
+    timeout: 30000
+- longPressOn:
+    id: "song-result-GH-23"
+- tapOn: "Add Bookmark"
+- longPressOn:
+    id: "song-result-HG-37"
+- tapOn: "Add Bookmark"
+# Q7: the same row now offers Remove Bookmark, not a second add.
+- longPressOn:
+    id: "song-result-GH-23"
+- assertVisible: "Remove Bookmark"
+- assertNotVisible: "Add Bookmark"
+- tapOn:
+    point: "50%,10%"
+- tapOn:
+    id: "tab-bookmarks"
+- extendedWaitUntil:
+    visible:
+      id: "bookmark-row-GH-23"
+    timeout: 10000
+- assertVisible:
+    id: "bookmark-row-HG-37"
+- assertVisible:
+    id: "bookmark-row-HG-37"
+    above:
+      id: "bookmark-row-GH-23"
+# Q6: remove Bless Me Now, keep Bless His Holy Name, relaunch.
+- longPressOn:
+    id: "bookmark-row-GH-23"
+- tapOn: "Remove Bookmark"
+- tapOn:
+    text: "^Remove$"
+- assertNotVisible:
+    id: "bookmark-row-GH-23"
+- assertVisible:
+    id: "bookmark-row-HG-37"
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "tab-bookmarks"
+- assertVisible:
+    id: "bookmark-row-HG-37"
+- assertNotVisible:
+    id: "bookmark-row-GH-23"

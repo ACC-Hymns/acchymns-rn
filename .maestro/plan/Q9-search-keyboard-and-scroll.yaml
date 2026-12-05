@@ -1,0 +1,37 @@
+appId: com.ChristopherW.acchmns
+name: Q9 Keyboard open while scrolling results
+tags:
+  - automatable
+  - plan
+  - search
+---
+# test_plan Q9. With the keyboard up, scrolling the results keeps the query, and the last
+# visible result is not hidden under the keyboard. Layout overlap is a screenshot check.
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "search-input"
+- inputText: "the"
+- extendedWaitUntil:
+    visible:
+      id: "song-result-.*"
+    timeout: 30000
+- scroll
+- scroll
+# The search field is the list header, so it scrolls off while the keyboard stays up.
+# The screenshot is the overlap check. Scrolling back to the field, the clear button
+# shows the query is still there. The field value itself is not exposed as text.
+- takeScreenshot: keyboard-and-scroll
+- scrollUntilVisible:
+    element:
+      id: "search-input"
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: "search-clear-button"
+- pressKey: Enter
+- assertVisible:
+    id: "search-clear-button"
+- assertVisible:
+    id: "song-result-.*"

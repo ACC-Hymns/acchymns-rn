@@ -101,7 +101,7 @@ export default function ScripturePickerVersesScreen() {
                 unstable_headerLeftItems: () => [
                     {
                         type: 'button',
-                        label: 'Back',
+                        label: i18n.t('back'),
                         icon: {
                             type: 'sfSymbol',
                             name: 'chevron.left',
@@ -129,7 +129,7 @@ export default function ScripturePickerVersesScreen() {
             headerShadowVisible: false,
             headerRight: canConfirm
                 ? () => (
-                    <TouchableOpacity onPress={handleConfirm} hitSlop={10} style={{ paddingHorizontal: 8 }}>
+                    <TouchableOpacity onPress={handleConfirm} hitSlop={10} style={{ paddingHorizontal: 8 }} accessibilityRole="button" testID="scripture-confirm-button">
                         <Text style={{ color: Colors[theme].primary, fontSize: 17, fontWeight: '600' }}>
                             {confirmLabel}
                         </Text>
@@ -146,7 +146,7 @@ export default function ScripturePickerVersesScreen() {
         selectedChapter,
         theme,
         useNativeToolbar,
-    ]);
+    , i18n]);
 
     const inRange = (verse: number) => {
         if (rangeStart === null) {
@@ -202,6 +202,9 @@ export default function ScripturePickerVersesScreen() {
                             inRange(verse) && styles.tileSelected,
                         ]}
                         onPress={() => handleVersePress(verse)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: inRange(verse) }}
+                        testID={`scripture-verse-${verse}`}
                     >
                         <StyledText
                             style={[
@@ -221,6 +224,7 @@ export default function ScripturePickerVersesScreen() {
                             icon="chevron.left"
                             onPress={() => router.back()}
                             tintColor={Colors[theme].icon}
+                            accessibilityLabel={i18n.t('back')}
                         />
                     </Stack.Toolbar>
                     <Stack.Toolbar placement="right">
@@ -229,6 +233,7 @@ export default function ScripturePickerVersesScreen() {
                             onPress={handleConfirm}
                             hidden={!canConfirm}
                             disabled={!canConfirm}
+                            accessibilityLabel={confirmLabel}
                         >
                             {confirmLabel}
                         </Stack.Toolbar.Button>

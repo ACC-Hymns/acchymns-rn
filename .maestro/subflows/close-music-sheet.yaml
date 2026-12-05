@@ -1,0 +1,30 @@
+appId: com.ChristopherW.acchmns
+---
+# Dismisses the music sheet. Android landscape shows a close button. iOS sheets close
+# by tapping outside them (the popover dismiss region); Android portrait uses back.
+- runFlow:
+    when:
+      visible:
+        id: "music-sheet-close-button"
+    commands:
+      - tapOn:
+          id: "music-sheet-close-button"
+- runFlow:
+    when:
+      platform: iOS
+      visible:
+        id: "PopoverDismissRegion"
+    commands:
+      - tapOn:
+          id: "PopoverDismissRegion"
+- runFlow:
+    when:
+      platform: Android
+      visible:
+        id: "music-sheet-segmented-control"
+    commands:
+      - back
+- extendedWaitUntil:
+    notVisible:
+      id: "music-sheet-segmented-control"
+    timeout: 10000

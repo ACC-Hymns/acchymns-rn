@@ -1,0 +1,31 @@
+appId: com.ChristopherW.acchmns
+name: Search ss-strip
+tags:
+  - automatable
+  - bug
+---
+# "bless" matches Blessed titles and does not match Able titles.
+# "cross" still finds The Old Rugged Cross.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Search"
+- tapOn:
+    point: "40%,20%"
+- inputText: "bless"
+# Result titles are one accessibility label, so the pattern has to match that whole label.
+- extendedWaitUntil:
+    visible: ".*Blessed Assurance.*"
+    timeout: 30000
+- assertVisible: ".*Bless His Holy Name.*"
+- assertNotVisible: ".*Abundantly Able to Save.*"
+- takeScreenshot: search-bless
+- tapOn:
+    point: "40%,18%"
+- eraseText: 20
+- inputText: "cross"
+- scrollUntilVisible:
+    element: ".*The Old Rugged Cross.*"
+    direction: DOWN
+    timeout: 25000
+    visibilityPercentage: 20
+- assertVisible: ".*The Old Rugged Cross.*"
+- takeScreenshot: search-cross

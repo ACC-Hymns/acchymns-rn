@@ -1,0 +1,14 @@
+appId: com.ChristopherW.acchmns
+---
+# LANG_CODE is one of en, es, fr, de, pt, hu, sr, ja. Leaves the app on the Language screen.
+- runFlow:
+    file: open-settings-row.yaml
+    env:
+      ROW: "settings-preferences-row"
+- tapOn:
+    id: "preferences-language-row"
+- tapOn:
+    id: "language-row-${LANG_CODE}"
+- assertVisible:
+    id: "language-row-${LANG_CODE}"
+    selected: true

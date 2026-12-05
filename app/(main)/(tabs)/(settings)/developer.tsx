@@ -19,7 +19,7 @@ import {
     TouchableHighlight,
     View,
 } from 'react-native';
-import { Divider } from 'react-native-elements';
+import { SettingsDivider as Divider } from '@/components/SettingsDivider';
 
 type OverrideMode = 'default' | 'on' | 'off';
 
@@ -77,6 +77,9 @@ function FeatureFlagRow({
                             key={mode}
                             underlayColor={Colors[theme].divider}
                             onPress={() => onSelect(mode)}
+                            accessibilityRole="radio"
+                            accessibilityState={{ selected: isSelected }}
+                            testID={`developer-flag-${flagKey}-${mode}`}
                             style={[
                                 styles.segmentButton,
                                 isSelected && styles.segmentButtonSelected,
@@ -128,7 +131,7 @@ export default function DeveloperSettingsScreen() {
             unstable_headerLeftItems: () => [
                 {
                     type: 'button',
-                    label: 'Back',
+                    label: i18n.t('back'),
                     icon: {
                         type: 'sfSymbol',
                         name: 'chevron.left',
@@ -140,7 +143,7 @@ export default function DeveloperSettingsScreen() {
                 },
             ],
         });
-    }, [navigation, theme]);
+    }, [navigation, theme, i18n]);
 
     const handleSelectOverride = (flagKey: string, mode: OverrideMode) => {
         if (mode === 'default') {
@@ -154,11 +157,13 @@ export default function DeveloperSettingsScreen() {
     return (
         <View style={{ flex: 1, backgroundColor: Colors[theme].background }}>
             <ScrollView style={styles.scrollView}>
-                <StyledText style={styles.settingsLabel}>{i18n.t('hymnals')}</StyledText>
+                <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('hymnals')}</StyledText>
                 <View style={styles.settingsContainer}>
                     <TouchableHighlight
                         onPress={() => push('/(main)/(tabs)/(settings)/release_tag')}
                         underlayColor={Colors[theme].divider}
+                        accessibilityRole="button"
+                        testID="developer-release-tag-row"
                     >
                         <View style={styles.settingsItem}>
                             <StyledText style={styles.settingsText}>{i18n.t('hymnalReleaseTag')}</StyledText>
@@ -174,7 +179,7 @@ export default function DeveloperSettingsScreen() {
                         </View>
                     </TouchableHighlight>
                 </View>
-                <StyledText style={[styles.settingsLabel, { marginTop: 24 }]}>{i18n.t('featureFlags')}</StyledText>
+                <StyledText style={[styles.settingsLabel, { marginTop: 24 }]} accessibilityRole="header">{i18n.t('featureFlags')}</StyledText>
                 <View style={styles.settingsContainer}>
                     {APP_FEATURE_FLAGS.map((flag, index) => (
                         <React.Fragment key={flag.key}>
@@ -199,6 +204,8 @@ export default function DeveloperSettingsScreen() {
                 <TouchableHighlight
                     underlayColor={Colors[theme].divider}
                     onPress={() => context?.clearFeatureFlagOverrides()}
+                    accessibilityRole="button"
+                    testID="developer-reset-flags-button"
                     style={styles.resetButton}
                 >
                     <StyledText style={styles.resetButtonText}>{i18n.t('resetFeatureFlagOverrides')}</StyledText>

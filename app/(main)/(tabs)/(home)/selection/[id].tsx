@@ -1,21 +1,21 @@
-import React, { use, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, FlatList, Dimensions, Button, TouchableHighlight, Alert, Platform } from 'react-native';
+import React, { useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
+import { View, TouchableOpacity, FlatList, Dimensions, Platform, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { HymnalContext } from '@/constants/context';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { BookIndex, BookSummary, SongList, SortMode } from '@/constants/types';
-import { getBookIndex, getSongData } from '@/scripts/hymnals';
-import { Gesture, GestureHandlerRootView, Pressable, ScrollView } from 'react-native-gesture-handler';
+import { SortMode } from '@/constants/types';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Colors } from '@/constants/Colors';
 import { HymnalMoreMenu } from '@/components/HymnalMoreMenu';
 import StyledText from '@/components/StyledText';
 import { useSongListData } from '@/hooks/useSongListData';
 import { useBookData } from '@/hooks/useBookData';
-import { useI18n } from '@/hooks/useI18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { getKeypadColumns, getKeypadGridWidth } from '@/scripts/keypadGrid';
 import { useEcampBannerScrollContentInset } from '@/hooks/useEcampBannerScrollContentInset';
+import { logSongLoad } from '@/scripts/songLoadLog';
+import { groupSongNumbers } from '@/scripts/songNumberGroups';
+import { useI18n } from '@/hooks/useI18n';
 
 const SONG_NUMBER_ITEM_SIZE = 60;
 const SONG_NUMBER_ITEM_MARGIN = 6;
@@ -33,103 +33,25 @@ function getSongNumberColumns(screenWidth: number) {
 export default function SelectionScreen() {
     const { id } = useLocalSearchParams();
     const theme = useColorScheme() ?? 'light';
-
-    const translations = {
-        en: {
-            sortingLabel: 'Sorting Options',
-            numerical: 'Numerical',
-            alphabetical: 'Alphabetical',
-            topical: 'Topical',
-            deleteHymnal: 'Remove Hymnal',
-            deleteAlertTitle: 'Remove ',
-            deleteAlertMessage: 'You can always download the hymnal again later.',
-            cancel: 'Cancel',
-            delete: 'Remove',
-        },
-        es: {
-            sortingLabel: 'Opciones de Ordenamiento',
-            numerical: 'Numérico',
-            alphabetical: 'Alfabético',
-            topical: 'Tópico',
-            deleteHymnal: 'Borrar Himnario',
-            deleteAlertTitle: 'Borrar ',
-            deleteAlertMessage: 'Siempre puedes descargar el himnario de nuevo más tarde.',
-            cancel: 'Cancelar',
-            delete: 'Borrar',
-        },
-        fr: {
-            sortingLabel: 'Options de Tri',
-            numerical: 'Numérique',
-            alphabetical: 'Alphabétique',
-            topical: 'Topique',
-            deleteHymnal: 'Supprimer le Livre de Hymnes',
-            deleteAlertTitle: 'Supprimer ',
-            deleteAlertMessage: 'Vous pouvez toujours télécharger le livre de hymnes plus tard.',
-            cancel: 'Annuler',
-            delete: 'Supprimer',
-        },
-        de: {
-            sortingLabel: 'Sortieroptionen',
-            numerical: 'Numerisch',
-            alphabetical: 'Alphabetisch',
-            topical: 'Thematisch',
-            deleteHymnal: 'Gesangbuch löschen',
-            deleteAlertTitle: 'Löschen ',
-            deleteAlertMessage: 'Sie können das Gesangbuch später jederzeit erneut herunterladen.',
-            cancel: 'Stornieren',
-            delete: 'Löschen',
-        },
-        sr: {
-            sortingLabel: 'Sortiranje',
-            numerical: 'Numerički',
-            alphabetical: 'Abecedni',
-            topical: 'Tematički',
-            deleteHymnal: 'Obriši himnolog',
-            deleteAlertTitle: 'Obriši ',
-            deleteAlertMessage: 'Možete u ljubom trenutku ponovo preuzeti himnolog.',
-            cancel: 'Otkaži',
-            delete: 'Obriši',
-        },
-        ja: {
-            sortingLabel: '並べ替えオプション',
-            numerical: '数字順',
-            alphabetical: 'アルファベット順',
-            topical: 'トピック順',
-            deleteHymnal: '賛美歌を削除する',
-            deleteAlertTitle: '削除 ',
-            deleteAlertMessage: '賛美歌集はいつでも再ダウンロードできます。',
-            cancel: 'キャンセル',
-            delete: '削除',
-        },
-        pt: {
-            sortingLabel: 'Opções de Ordenação',
-            numerical: 'Numérico',
-            alphabetical: 'Alfabético',
-            topical: 'Tópico',
-            deleteHymnal: 'Deletar Hinário',
-            deleteAlertTitle: 'Deletar ',
-            deleteAlertMessage: 'Você pode sempre baixar o hinário novamente mais tarde.',
-            cancel: 'Cancelar',
-            delete: 'Deletar',
-        }
-    }
-
-
+    const i18n = useI18n();
 
     // get book data from context
     const context = useContext(HymnalContext);
-    const i18n = useI18n();
     const listBottomInset = useEcampBannerScrollContentInset(140);
 
     const book = useBookData(id as string, context);
-    const { songs, topicalIndex, loading, error } = useSongListData(book);
+    const { songs, topicalIndex } = useSongListData(book);
 
     const [sortMode, setSortMode] = useState<SortMode>(SortMode.NUMERICAL);
     const [isNavigating, setIsNavigating] = useState(false);
     const navigation = useNavigation();
-    if (context) {
-        context.setSortMode = handleSortModeChange;
-    }
+
+    const handleSortModeChange = useCallback((mode: SortMode) => {
+        setSortMode(mode);
+        navigation.setOptions({
+            headerShadowVisible: false,
+        });
+    }, [navigation]);
 
     useLayoutEffect(() => {
         if (!book) return;
@@ -138,10 +60,20 @@ export default function SelectionScreen() {
             title: book.name.medium,
             headerTitleAlign: 'center',
             headerRight: () => (
-                <HymnalMoreMenu bookSummary={book} />
+                <HymnalMoreMenu
+                    bookSummary={book}
+                    sortMode={sortMode}
+                    onSortModeChange={handleSortModeChange}
+                />
             ),
             headerLeft: () => (
-                <TouchableOpacity hitSlop={10} onPress={() => router.back()}>
+                <TouchableOpacity
+                    hitSlop={10}
+                    onPress={() => router.back()}
+                    accessibilityRole="button"
+                    accessibilityLabel={i18n.t('back')}
+                    testID="selection-back-button"
+                >
                     <Ionicons
                         name="chevron-back"
                         size={24}
@@ -151,14 +83,7 @@ export default function SelectionScreen() {
             )
         });
 
-    }, [book, id, navigation, context?.languageOverride, theme]);
-
-    function handleSortModeChange(mode: SortMode) {
-        setSortMode(mode);
-        navigation.setOptions({
-            headerShadowVisible: false,
-        });
-    }
+    }, [book, id, navigation, context?.languageOverride, theme, sortMode, handleSortModeChange, i18n]);
 
     const [openDropdowns, setOpenDropdowns] = useState<{ [key: string]: boolean }>({});
 
@@ -169,22 +94,17 @@ export default function SelectionScreen() {
         }));
     };
 
-    const [numColumns, setNumColumns] = useState(() =>
-        getSongNumberColumns(Dimensions.get('window').width)
+    const { width } = useWindowDimensions();
+    const numColumns = getSongNumberColumns(width);
+    const songNumberGroups = useMemo(
+        () => groupSongNumbers(Object.keys(songs ?? {})),
+        [songs],
     );
     const songNumberGridWidth = getKeypadGridWidth(
         numColumns,
         SONG_NUMBER_ITEM_SIZE,
         SONG_NUMBER_ITEM_MARGIN,
     );
-
-    useEffect(() => {
-        const subscription = Dimensions.addEventListener('change', ({ window }) => {
-            setNumColumns(getSongNumberColumns(window.width));
-        });
-
-        return () => subscription?.remove();
-    }, []);
 
     return (
         <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors[theme].background }}>
@@ -203,6 +123,8 @@ export default function SelectionScreen() {
                                     style={{ flex: 1, width: songNumberGridWidth, alignSelf: 'center', paddingTop: 20 }}
                                     renderItem={({ item }) => (
                                         <TouchableOpacity
+                                            accessibilityRole="button"
+                                            testID={`song-number-${book.name.short}-${item}`}
                                             style={{
                                                 margin: SONG_NUMBER_ITEM_MARGIN,
                                                 width: SONG_NUMBER_ITEM_SIZE,
@@ -212,11 +134,8 @@ export default function SelectionScreen() {
                                                 justifyContent: 'center',
                                                 alignItems: 'center',
                                             }}
-                                            onPressIn={() => {
-                                                router.prefetch({ pathname: '/display/[id]/[number]', params: { id: book.name.short, number: item } });
-                                            }}
                                             onPress={() => {
-                                                // check if im already navigating
+                                                logSongLoad('tap', { bookId: book.name.short, songId: item, list: 'numbers' });
                                                 router.navigate({ pathname: '/display/[id]/[number]', params: { id: book.name.short, number: item } });
                                             }}
                                         >
@@ -237,51 +156,19 @@ export default function SelectionScreen() {
                                 />
                             ) : (
                                 <FlatList
-                                    data={Object.keys(songs).reduce((ranges: number[], number: string) => {
-                                        const num = parseInt(number);
-                                        let rangeStart, rangeEnd;
-                                        if (num <= 99) {
-                                            rangeStart = 1;
-                                            rangeEnd = 99
-                                        } else {
-                                            rangeStart = Math.floor(num / 100) * 100;
-                                            rangeEnd = rangeStart + 99;
-                                        }
-
-                                        // Check if there are any songs in this range
-                                        const songsInRange = Object.keys(songs).some(songNumber => {
-                                            const n = parseInt(songNumber);
-                                            return n >= rangeStart && n <= rangeEnd;
-                                        });
-
-                                        if (!ranges.includes(rangeStart) && songsInRange) {
-                                            ranges.push(rangeStart);
-                                        }
-                                        return ranges;
-                                    }, [] as number[])}
+                                    data={songNumberGroups}
                                     key={`new-${numColumns}`}
                                     contentContainerStyle={{ paddingBottom: listBottomInset }}
-                                    keyExtractor={(rangeStart) => rangeStart.toString()}
-                                    renderItem={({ item: rangeStart, index }) => {
-                                        // Find the highest song number in this range
-                                        const maxInRange = Math.min(
-                                            (index == 0 ? rangeStart + 98 : rangeStart + 99),
-                                            Math.max(...Object.keys(songs)
-                                                .map(num => parseInt(num))
-                                                .filter(num => num >= rangeStart && num <= rangeStart + 99)
-                                            )
-                                        );
-
-                                        const songsInRange = Object.keys(songs)
-                                            .filter(num => {
-                                                const songNum = parseInt(num);
-                                                return songNum >= rangeStart && songNum <= maxInRange;
-                                            })
-                                            .sort((a, b) => parseInt(a) - parseInt(b));
+                                    keyExtractor={(group) => group.id}
+                                    renderItem={({ item: group, index }) => {
+                                        const songsInRange = group.songIds;
 
                                         return (
-                                            <View key={rangeStart} style={{ marginTop: index === 0 ? 12 : 0 }}>
+                                            <View key={group.id} style={{ marginTop: index === 0 ? 12 : 0 }}>
                                                 <TouchableOpacity
+                                                accessibilityRole="button"
+                                                accessibilityState={{ expanded: !!openDropdowns[index.toString()] }}
+                                                testID={`song-range-${group.id}`}
                                                 onPress={() => {
                                                     toggleDropdown(index.toString())
                                                 }}
@@ -301,7 +188,7 @@ export default function SelectionScreen() {
                                                     marginHorizontal: 15,
                                                 }}>
                                                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, height: '100%' }}>
-                                                        <StyledText style={{ fontSize: 18, color: Colors[theme].text }}>{rangeStart === maxInRange ? rangeStart : `${rangeStart} - ${maxInRange}`}</StyledText>
+                                                        <StyledText style={{ fontSize: 18, color: Colors[theme].text }}>{group.label}</StyledText>
                                                         <Ionicons
                                                             name={openDropdowns[index.toString()] ? "chevron-up" : "chevron-down"}
                                                             size={18}
@@ -324,6 +211,8 @@ export default function SelectionScreen() {
                                                             style={{ width: songNumberGridWidth, alignSelf: 'center', paddingTop: 20 }}
                                                             renderItem={({ item: number }) => (
                                                                 <TouchableOpacity
+                                                                    accessibilityRole="button"
+                                                                    testID={`song-number-${book.name.short}-${number}`}
                                                                     style={{
                                                                         margin: SONG_NUMBER_ITEM_MARGIN,
                                                                         width: SONG_NUMBER_ITEM_SIZE,
@@ -333,11 +222,8 @@ export default function SelectionScreen() {
                                                                         justifyContent: 'center',
                                                                         alignItems: 'center',
                                                                     }}
-                                                                    onPressIn={() => {
-                                                                        router.prefetch({ pathname: '/display/[id]/[number]', params: { id: book.name.short, number: number } });
-                                                                    }}
                                                                     onPress={() => {
-                                                                        // check if im already navigating
+                                                                        logSongLoad('tap', { bookId: book.name.short, songId: number, list: 'range' });
                                                                         router.navigate({ pathname: '/display/[id]/[number]', params: { id: book.name.short, number: number } });
                                                                     }}
                                                                 >
@@ -380,6 +266,9 @@ export default function SelectionScreen() {
                                     style={{ flex: 1, width: '100%', paddingTop: 20 }}
                                     renderItem={({ item }) => (
                                         <TouchableOpacity
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`${songs[item].title}, #${item}`}
+                                            testID={`song-row-${book.name.short}-${item}`}
                                             style={{
                                                 margin: 4,
                                                 width: Dimensions.get('window').width - 60,
@@ -393,6 +282,7 @@ export default function SelectionScreen() {
 
                                             onPress={() => {
                                                 if (isNavigating) return;
+                                                logSongLoad('tap', { bookId: book.name.short, songId: item, list: 'alphabetical-legacy' });
                                                 router.push({ pathname: '/display/[id]/[number]', params: { id: book.name.short, number: item } });
                                                 setIsNavigating(true);
                                                 setTimeout(() => setIsNavigating(false), 400); // or after navigation completes
@@ -423,8 +313,12 @@ export default function SelectionScreen() {
                                     renderItem={({ item: number, index }) => (
                                         <TouchableOpacity
                                             key={number}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`${songs[number].title}, #${number}`}
+                                            testID={`song-row-${book.name.short}-${number}`}
                                             onPress={() => {
                                                 if (isNavigating) return;
+                                                logSongLoad('tap', { bookId: book.name.short, songId: number, list: 'alphabetical' });
                                                 router.push({
                                                     pathname: '/display/[id]/[number]',
                                                     params: { id: book.name.short, number }
@@ -477,6 +371,9 @@ export default function SelectionScreen() {
                                     return (
                                         <View key={key} style={{ marginTop: index === 0 ? 12 : 0 }}>
                                             <TouchableOpacity
+                                                accessibilityRole="button"
+                                                accessibilityState={{ expanded: !!openDropdowns[key] }}
+                                                testID={`topic-${key}`}
                                                 onPress={() => {
                                                     toggleDropdown(key)
                                                 }}
@@ -513,8 +410,12 @@ export default function SelectionScreen() {
                                                         renderItem={({ item: song }) => (
                                                             <TouchableOpacity
                                                                 key={song.number}
+                                                                accessibilityRole="button"
+                                                                accessibilityLabel={`${song.title}, #${song.number}`}
+                                                                testID={`topic-song-${book.name.short}-${song.number}`}
                                                                 onPress={() => {
                                                                     if (isNavigating) return;
+                                                                    logSongLoad('tap', { bookId: book.name.short, songId: song.number, list: 'topical' });
                                                                     router.push({
                                                                         pathname: '/display/[id]/[number]',
                                                                         params: { id: book.name.short, number: song.number }

@@ -1,0 +1,10 @@
+appId: com.ChristopherW.acchmns
+---
+# Opens ${LINK} from outside the app. iOS asks "Open in Hymnal?" for custom
+# schemes, so confirm it when it appears. Android opens the link directly.
+- openLink: ${LINK}
+- runFlow:
+    when:
+      visible: "Open in .*Hymnal.*"
+    commands:
+      - tapOn: "Open"

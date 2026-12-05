@@ -1,0 +1,12 @@
+appId: com.ChristopherW.acchmns
+name: Song JSON file cache
+tags:
+  - bug
+  - not-automatable
+---
+# fileCache is a module map. Checking it means deleting a hymnal and reading
+# the old songs.json back in the same session. This flow does not delete anything.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Home"
+- assertVisible: "Gospel Hymns"
+- takeScreenshot: home-books

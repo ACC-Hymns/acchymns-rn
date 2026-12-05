@@ -1,0 +1,58 @@
+appId: com.ChristopherW.acchmns
+name: B3 F1 Airplane mode keeps local data
+tags:
+  - automatable
+  - plan
+  - broadcast
+  - android
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - setAirplaneMode: disabled
+---
+# test_plan F1 and B3. Android only: Maestro cannot toggle airplane mode on iOS, so the
+# iOS branch does not pretend to have tested it.
+# F1: with books already installed, airplane mode still opens a book, search, bookmarks,
+# and a sheet. B3: a saved broadcast token is not wiped when the options screen opens
+# offline. This signs in first (needs network), then enables airplane mode. It does not
+# send. Airplane mode is turned back off even when the flow fails.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: ../subflows/launch.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: ../subflows/launch.yaml
+      - runFlow: ../subflows/sign-in-broadcast.yaml
+      - setAirplaneMode: enabled
+      - runFlow: ../subflows/launch.yaml
+      - assertVisible:
+          id: "hymnal-card-GH"
+      - tapOn:
+          id: "tab-search"
+      - assertVisible:
+          id: "search-input"
+      - tapOn:
+          id: "tab-bookmarks"
+      - runFlow:
+          file: ../subflows/open-song.yaml
+          env:
+            BOOK: GH
+            NUMBER: "1"
+      - assertVisible:
+          id: "song-screen-GH-1"
+      - runFlow:
+          file: ../subflows/open-settings-row.yaml
+          env:
+            ROW: "settings-broadcast-row"
+      - assertVisible:
+          id: "broadcast-options-log-out"
+      - assertNotVisible:
+          id: "pin-dots"
+      - setAirplaneMode: disabled
+      - runFlow: ../subflows/sign-out-broadcast.yaml

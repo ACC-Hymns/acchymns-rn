@@ -19,26 +19,11 @@ import { hymnSignCommandTopic } from '@/scripts/iotPublish';
 
 type EcampDisplayListener = (state: EcampDisplayState | null) => void;
 
-const LOG_PREFIX = '[ECAMP Subscribe]';
 const GLOBAL_MQTT_CLIENT_KEY = '__acchymnsEcampMqttClient';
 
-function logSubscribe(message: string, details?: Record<string, unknown>) {
-    if (details) {
-        console.log(LOG_PREFIX, message, details);
-        return;
-    }
+function logSubscribe(_message: string, _details?: Record<string, unknown>) {}
 
-    console.log(LOG_PREFIX, message);
-}
-
-function logSubscribeWarn(message: string, details?: Record<string, unknown>) {
-    if (details) {
-        console.warn(LOG_PREFIX, message, details);
-        return;
-    }
-
-    console.warn(LOG_PREFIX, message);
-}
+function logSubscribeWarn(_message: string, _details?: Record<string, unknown>) {}
 
 let client: MqttClient | null = null;
 let connectPromise: Promise<void> | null = null;

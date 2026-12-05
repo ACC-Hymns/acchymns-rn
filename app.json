@@ -2,8 +2,8 @@
   "expo": {
     "name": "Hymnal",
     "slug": "acchymns",
-    "version": "5.0.0",
-    "runtimeVersion": "5.0.0",
+    "version": "5.0.1",
+    "runtimeVersion": "5.0.1",
     "orientation": "portrait",
     "icon": "./assets/icons/ios-light.png",
     "scheme": "acchymns",
@@ -67,19 +67,9 @@
       ],
       "permissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
       "package": "com.ChristopherW.acchmns"
-    },
-    "web": {
-      "bundler": "metro",
-      "output": "static",
-      "favicon": "./assets/images/favicon.png",
-      "meta": {
-        "viewport": "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-      }
     },
     "plugins": [
       "expo-router",
@@ -163,7 +153,6 @@
       "expo-image",
       "expo-sharing",
       "expo-status-bar",
-      "@rnrepo/expo-config-plugin",
       "@react-native-vector-icons/ionicons",
       "@preeternal/react-native-file-hash"
     ],

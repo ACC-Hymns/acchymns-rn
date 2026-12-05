@@ -1,0 +1,9 @@
+appId: com.ChristopherW.acchmns
+---
+# Selects Settings, pops to its root, then opens the row with testID ${ROW}.
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: ${ROW}

@@ -1,0 +1,19 @@
+appId: com.ChristopherW.acchmns
+name: Cases that stay manual
+tags:
+  - not-automatable
+  - plan
+---
+# These test_plan cases are not in an automatable flow. This file is excluded by
+# config.yaml. It launches and stops so a manual run of the file cannot delete a
+# hymnal, publish to a sign, or depend on a second device.
+#
+# Fresh install or destructive library changes: L1, L2, L6, H2, H4, I2, I3, I4, I5, I6, Q4, F2, F3.
+# Live display, PIN send, or a second device: B6, B7, B8, B9, E1, E2, E3, E5, E6, K4.
+# OS or hardware the runner cannot drive: D11, D13, K3, K5, K6, K7, P3, P6, S5, V2, V6.
+# Already covered in part by another flow, with the rest manual:
+#   D2 pinch and back-to-top, D5 listen, D6 pitches, D7 background audio,
+#   D9 whether the sheet pixels invert, P4 external links, V3 result limiting, V5 on iOS.
+- runFlow: ../subflows/launch.yaml
+- assertVisible:
+    id: "hymnal-card-GH"

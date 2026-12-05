@@ -1,26 +1,23 @@
-import React from 'react';
+import React, { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Colors } from '@/constants/Colors';
 import { HymnalContext } from '@/constants/context';
-import { Bookmark, BookSummary, Song, SongList, SongSearchInfo } from '@/constants/types';
-import { getSongData } from '@/scripts/hymnals';
+import { SongSearchInfo } from '@/constants/types';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Text, StyleSheet, SafeAreaView, ScrollView, View, Platform, ActivityIndicator, TouchableOpacity, Dimensions, Button, Alert, Keyboard, TouchableWithoutFeedback, TextInput, Pressable } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
+import { Alert, ActivityIndicator, Keyboard, Platform, Pressable, StyleSheet, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { SearchHistoryItem } from '@/components/SearchHistoryItem';
-import DefaultPreference from 'react-native-default-preference';
-import SwipeableItem, { SwipeableItemImperativeRef, useSwipeableItemParams } from 'react-native-swipeable-item';
-import { store } from 'expo-router/build/global-state/router-store';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Ionicons from '@react-native-vector-icons/ionicons';
-import { padStart } from 'pdf-lib';
+import AndroidKeyboardAvoidingView from '@/components/AndroidKeyboardAvoidingView';
 import { useI18n } from '@/hooks/useI18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import StyledText from '@/components/StyledText';
 import GenericGradientButton from '@/components/GenericGradientButton';
 import * as ContextMenu from 'zeego/context-menu'
 import { fontFamily } from '@/constants/assets';
+import { useSongSearchIndex } from '@/hooks/useSongSearchIndex';
+import { filterSongSearch, sortSongsByTitle } from '@/scripts/songSearch';
+import { removeBookmark } from '@/scripts/bookmarks';
+import { bookmarksQueryKey, updateStoredBookmarks, useStoredBookmarks } from '@/hooks/useStoredBookmarks';
 
 
 export default function BookmarkScreen() {
@@ -29,145 +26,40 @@ export default function BookmarkScreen() {
     const styles = makeStyles(theme as any);
 
     const [search, setSearch] = useState("");
-    const [loading, setLoading] = useState(true);
     const context = useContext(HymnalContext);
-    const [songList, setSongList] = useState<SongSearchInfo[]>([]);
-    const [isNavigating, setIsNavigating] = useState(false);
-    const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+    const songIndex = useSongSearchIndex(context?.BOOK_DATA);
+    const [, setIsNavigating] = useState(false);
+    const queryClient = useQueryClient();
+    const bookmarksQuery = useStoredBookmarks();
+    const bookmarks = useMemo(() => bookmarksQuery.data ?? [], [bookmarksQuery.data]);
 
     const i18n = useI18n();
 
-
-    function stripSearchText(text: string) {
-        if (!text)
-            return "";
-        return text
-            .replace(/[.,/#!$%^&*;:{}=\-_'"`~()]/g, "")
-            .replace(/s{2,}/g, " ")
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/\p{Diacritic}/gu, "");
-    }
-    const BOOKMARKS_KEY = 'bookmarks';
-    const saveBookmarks = async (searches: Bookmark[]) => {
-        try {
-            await AsyncStorage.setItem(BOOKMARKS_KEY, JSON.stringify(searches));
-        } catch (error) {
-            console.error("Error saving bookmarks:", error);
-        }
-    };
-    const loadBookmarks = async () => {
-        try {
-            const storedBookmarks = await AsyncStorage.getItem(BOOKMARKS_KEY);
-            if (storedBookmarks !== null) {
-                const parsedBookmarks = JSON.parse(storedBookmarks) as Bookmark[];
-                setBookmarks(parsedBookmarks);
-            } else {
-                const oldBookmarks = await DefaultPreference.get("CapacitorStorage.bookmarks");
-                if (oldBookmarks) {
-                    const parsedBookmarks = JSON.parse(oldBookmarks) as Bookmark[];
-                    setBookmarks(parsedBookmarks);
-                    await saveBookmarks(parsedBookmarks);
-                } else {
-                    setBookmarks([]);
-                }
-            }
-        } catch (error) {
-            console.error("Error loading bookmarks:", error);
-        }
-    };
-
     useFocusEffect(
         useCallback(() => {
-            // This runs every time the screen comes into focus
-            loadBookmarks(); // or any other logic
+            void queryClient.invalidateQueries({ queryKey: bookmarksQueryKey });
 
             return () => {
-                // Optional cleanup when screen loses focus
                 setIsNavigating(false);
             };
-        }, [])
+        }, [queryClient])
     );
 
-    useLayoutEffect(() => {
-        if (!context) return;
+    const songList = useMemo(() => {
+        return bookmarks.flatMap((bookmark) => {
+            const match = (songIndex.data ?? []).find(
+                (song) => song.book.name.short === bookmark.book && song.number === bookmark.number,
+            );
+            return match ? [match] : [];
+        });
+    }, [bookmarks, songIndex.data]);
 
-        const fetchData = async () => {
-            try {
-                // Load recent searches from AsyncStorage
-                await loadBookmarks();
-            } catch (error) {
-                console.error("Error loading song data:", error);
-            } finally {
-            }
-        };
-
-        fetchData();
-    }, [context?.BOOK_DATA]);
-
-    useEffect(() => {
-        if (!context) return;
-        const fetch = async () => {
-            // Process bookmarks in chunks to avoid blocking JS thread
-            const chunkSize = 10;
-            const allSongs: (SongSearchInfo | null)[] = [];
-            
-            for (let i = 0; i < bookmarks.length; i += chunkSize) {
-                const chunk = bookmarks.slice(i, i + chunkSize);
-                
-                const chunkResults = await Promise.all(
-                    chunk.map(async (bookmark) => {
-                        const bookData = context.BOOK_DATA[bookmark.book];
-                        const songData = await getSongData(bookmark.book);
-                        if (songData && bookData) {
-                            const song = songData[bookmark.number];
-                            if (song) {
-                                return {
-                                    ...song,
-                                    book: bookData,
-                                    number: bookmark.number,
-                                    stripped_title: stripSearchText(song.title),
-                                    stripped_first_line: stripSearchText(song.first_line || "")
-                                } as SongSearchInfo;
-                            } else {
-                                console.warn(`Song number ${bookmark.number} not found in book ${bookmark.book}`);
-                            }
-                        } else {
-                            console.warn(`Book data for ${bookmark.book} not found`);
-                        }
-                        return null;
-                    })
-                );
-                
-                allSongs.push(...chunkResults);
-                
-                // Yield to JS thread after each chunk
-                if (i + chunkSize < bookmarks.length) {
-                    await new Promise(resolve => setTimeout(resolve, 0));
-                }
-            }
-
-            const validSongs = allSongs.filter((s): s is SongSearchInfo => s !== null);
-            setSongList(validSongs);
-            setLoading(false);
-        }
-        fetch();
-    }, [bookmarks]);
+    const loading = bookmarksQuery.isLoading || songIndex.isLoading;
 
     const scrollViewRef = useRef<FlatList>(null);
-    const [scrollEnabled, setScrollEnabled] = useState(true);
+    const scrollEnabled = true;
     const filteredData = useMemo(() => {
-        return songList
-            .filter((s) =>
-                s.stripped_title?.includes(stripSearchText(search)) ||
-                s?.stripped_first_line?.includes(stripSearchText(search)) ||
-                s?.number == stripSearchText(search)
-            )
-            .sort((a, b) =>
-                a.title.replace(/[.,/#!$%^&*;:{}=\-_'"`~()]/g, "").localeCompare(
-                    b.title.replace(/[.,/#!$%^&*;:{}=\-_'"`~()]/g, "")
-                )
-            );
+        return sortSongsByTitle(filterSongSearch(songList, search));
     }, [search, songList]);
 
     const renderItem = ({ item, index }: { item: SongSearchInfo, index: number }) => {
@@ -177,6 +69,8 @@ export default function BookmarkScreen() {
                     <GenericGradientButton
                         primaryColor={item.book.primaryColor}
                         secondaryColor={item.book.secondaryColor}
+                        testID={`bookmark-row-${item.book.name.short}-${item.number}`}
+                        accessibilityLabel={`${item.title}, ${item.book.name.medium}, #${item.number}`}
                         onLongPress={() => {
 
                         }}
@@ -216,16 +110,9 @@ export default function BookmarkScreen() {
                         const number = item.number;
                         if (!number)
                             return;
-                        const bookData = context?.BOOK_DATA[bookShort];
-                        if (!bookData) {
-                            console.error(`Book data for ${bookShort} not found`);
-                            return;
-                        }
-                        const songData = await getSongData(bookShort);
-                        const song = songData?.[number];
 
                         Alert.alert(
-                            i18n.t('remove') + ` "${song?.title}"`,
+                            i18n.t('remove') + ` "${item.title}"`,
                             i18n.t('removeMessage'),
                             [
                                 {
@@ -236,12 +123,12 @@ export default function BookmarkScreen() {
                                     text: i18n.t('remove'),
                                     style: 'destructive',
                                     onPress: () => {
-                                        // Remove the item from the bookmarks
-                                        setBookmarks((prev) => {
-                                            const newBookmarks = prev.filter(b => b.book + ',' + b.number !== bookShort + ',' + number);
-                                            saveBookmarks(newBookmarks);
-                                            return newBookmarks;
-                                        });
+                                        void updateStoredBookmarks(queryClient, (prev) =>
+                                            removeBookmark(prev, {
+                                                book: bookShort,
+                                                number,
+                                            }),
+                                        );
                                     }
                                 }
                             ]
@@ -258,25 +145,39 @@ export default function BookmarkScreen() {
     };
 
     return (
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
             <View style={{ flex: 1 }}>
-                {loading ? (
+                {songIndex.isError ? (
+                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 }}>
+                        <StyledText style={styles.textStyle}>{i18n.t('oops')}</StyledText>
+                        <Pressable
+                            onPress={() => { void songIndex.refetch(); }}
+                            accessibilityRole="button"
+                            testID="bookmarks-retry-button"
+                        >
+                            <StyledText style={styles.textStyle}>{i18n.t('retry')}</StyledText>
+                        </Pressable>
+                    </View>
+                ) : loading ? (
                     <ActivityIndicator size="large" color={Colors[theme]['text']} />
                 ) : (
+                    <AndroidKeyboardAvoidingView style={styles.screenContainer}>
                     <FlatList
                         ref={scrollViewRef}
+                        testID="bookmarks-list"
                         scrollEnabled={scrollEnabled}
                         data={filteredData}
 
                         contentInsetAdjustmentBehavior='always'
+                        automaticallyAdjustKeyboardInsets
                         keyboardShouldPersistTaps='always'
                         renderItem={renderItem}
-                        style={[styles.scrollView]}
+                        style={[styles.scrollView, { flex: 1 }]}
                         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
                         ListHeaderComponent={
                             <>
                                 <View style={styles.titleContainer}>
-                                    <StyledText style={styles.textStyle}>{i18n.t('bookmarks')}</StyledText>
+                                    <StyledText style={styles.textStyle} accessibilityRole="header">{i18n.t('bookmarks')}</StyledText>
                                 </View>
                                 <View style={styles.searchBarContainer}>
                                     <View style={styles.searchBarInnerContainer}>
@@ -289,6 +190,7 @@ export default function BookmarkScreen() {
                                             value={search}
                                             onChangeText={setSearch}
                                             style={styles.searchBarInput}
+                                            testID="bookmarks-search-input"
                                             placeholder={i18n.t('search')}
                                             placeholderTextColor={Colors[theme].fadedText}
                                             returnKeyType="search"
@@ -298,7 +200,9 @@ export default function BookmarkScreen() {
                                             <Pressable
                                                 hitSlop={8}
                                                 onPress={() => setSearch('')}
+                                                accessibilityRole="button"
                                                 accessibilityLabel={i18n.t('clear')}
+                                                testID="bookmarks-clear-button"
                                             >
                                                 <Ionicons
                                                     name="close-circle"
@@ -313,6 +217,7 @@ export default function BookmarkScreen() {
                         }
                         ListFooterComponent={() => <View style={{ height: 100 }} />}
                     />
+                    </AndroidKeyboardAvoidingView>
                 )}
             </View>
         </TouchableWithoutFeedback>

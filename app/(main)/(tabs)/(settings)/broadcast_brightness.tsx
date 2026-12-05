@@ -33,7 +33,7 @@ export default function BroadcastBrightnessScreen() {
                 unstable_headerLeftItems: () => [
                     {
                         type: 'button',
-                        label: 'Back',
+                        label: i18n.t('back'),
                         icon: {
                             type: 'sfSymbol',
                             name: 'chevron.left',
@@ -46,7 +46,7 @@ export default function BroadcastBrightnessScreen() {
                 ],
             });
         }
-    }, []);
+    }, [navigation, theme, i18n]);
 
     async function sendBrightness() {
         if (!canPublishBroadcast(context)) {
@@ -74,6 +74,9 @@ export default function BroadcastBrightnessScreen() {
                         </View>
                         <Slider
                             value={largeBrightness}
+                            accessibilityLabel={i18n.t('hymnSignLargeBrightness')}
+                            accessibilityValue={{ min: 0, max: HYMNSIGN_BRIGHTNESS_MAX, now: Math.round(largeBrightness) }}
+                            testID="brightness-large-slider"
                             minimumValue={0}
                             maximumValue={HYMNSIGN_BRIGHTNESS_MAX}
                             step={1}
@@ -90,6 +93,9 @@ export default function BroadcastBrightnessScreen() {
                         </View>
                         <Slider
                             value={smallBrightness}
+                            accessibilityLabel={i18n.t('hymnSignSmallBrightness')}
+                            accessibilityValue={{ min: 0, max: HYMNSIGN_BRIGHTNESS_MAX, now: Math.round(smallBrightness) }}
+                            testID="brightness-small-slider"
                             minimumValue={0}
                             maximumValue={HYMNSIGN_BRIGHTNESS_MAX}
                             step={1}
@@ -101,7 +107,7 @@ export default function BroadcastBrightnessScreen() {
                     </View>
                 </View>
 
-                <TouchableOpacity style={styles.sendButton} onPress={sendBrightness}>
+                <TouchableOpacity style={styles.sendButton} onPress={sendBrightness} accessibilityRole="button" testID="brightness-send-button">
                     <Ionicons name="send" size={18} color="white" />
                     <StyledText style={styles.sendButtonLabel}>{i18n.t('send')}</StyledText>
                 </TouchableOpacity>

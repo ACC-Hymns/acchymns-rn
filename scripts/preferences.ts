@@ -65,6 +65,14 @@ export const INITIAL_PREFERENCES: PreferencesState = {
     featureFlagOverrides: null,
 };
 
+export function preferencesAfterReset(current: PreferencesState): PreferencesState {
+    return {
+        ...INITIAL_PREFERENCES,
+        featureIntroSeenVersion: current.featureIntroSeenVersion,
+        developerMode: false,
+    };
+}
+
 const BOOLEAN_PREFERENCE_KEYS = new Set<PreferenceKey>([
     'discoverPageVisited',
     'legacyNumberGrouping',

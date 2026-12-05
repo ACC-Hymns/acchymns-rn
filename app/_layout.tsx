@@ -1,41 +1,44 @@
-import { DarkTheme, DefaultTheme } from 'expo-router/react-navigation';
-import { getLoadedFonts, useFonts } from 'expo-font';
-import { router, Stack } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { DarkTheme, DefaultTheme, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import 'react-native-reanimated';
 import { KeyboardProvider } from 'react-native-keyboard-controller'
-import { setBackgroundColorAsync } from 'expo-system-ui';
+import process from 'process';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { loadHymnals, removeHymnal, setHymnalDownloadProgressUpdater } from '@/scripts/hymnals';
 import { buildHymnalUpdatesQueryKey, optimisticallyMarkHymnalUpToDate } from '@/hooks/useHymnalUpdates';
+import { invalidateSongCatalog, removeSongCatalog } from '@/hooks/useSongSearchIndex';
 import { fetchHymnalReleaseData } from '@/scripts/hymnalUpdates';
 import { DownloadProgressContext, HymnalContext, HymnalContextType } from '@/constants/context';
 import { BookSummary } from '@/constants/types';
-import { View } from 'react-native';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
-import { Colors } from '@/constants/Colors';
+import {
+    installedHymnalsQueryKey,
+    useInstalledHymnals,
+    useStableUserId,
+} from '@/hooks/useInstalledHymnals';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PostHogProvider } from 'posthog-react-native'
 import { PostHogIdentity } from '@/components/PostHogIdentity';
-import { getOrCreateStableUserId } from '@/scripts/userIdentity';
-import { useI18n } from '@/hooks/useI18n';
 import 'react-native-url-polyfill/auto';
 import 'react-native-get-random-values';
 import { Buffer } from 'buffer';
 import { decode, encode } from 'base-64';
 import { BottomSheetModalProvider } from '@expo/ui/community/bottom-sheet';
-import TrackPlayer from '@rntp/player';
-import { BackgroundEvent, Event } from '@rntp/player';
-import { configureTrackPlayerCommands, registerTrackPlayerMediaSessionRefresh } from '@/constants/trackPlayer';
-import { usePreferences } from '@/hooks/usePreferences';
+import TrackPlayer, { BackgroundEvent, Event } from '@rntp/player';
+import { ensurePlaybackAudio, pausePianoPlayback, registerTrackPlayerMediaSessionRefresh, seekPianoBy, seekPianoPlayback, startPianoPlayback } from '@/constants/trackPlayer';
+import { usePreferences, PreferencesContext } from '@/hooks/usePreferences';
 
 
 global.Buffer = Buffer;
-global.process = require('process');
+global.process = process;
 global.btoa = encode;
 global.atob = decode;
+
+export const unstable_settings = {
+    anchor: '(main)',
+};
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -63,9 +66,16 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+    return (
+        <QueryClientProvider client={queryClient}>
+            <RootLayoutContent />
+        </QueryClientProvider>
+    );
+}
+
+function RootLayoutContent() {
     const systemColorScheme = useColorScheme();
-    const [appIsReady, setAppIsReady] = useState(false);
-    const [loaded, error] = useFonts({
+    const [loaded] = useFonts({
         LatoRegular: require('@/assets/fonts/latoregular.ttf'),
         LatoBold: require('@/assets/fonts/latobold.ttf'),
         LatoItalic: require('@/assets/fonts/latoitalic.ttf'),
@@ -80,20 +90,15 @@ export default function RootLayout() {
             try {
                 TrackPlayer.registerBackgroundEventHandler(() => async (event: BackgroundEvent) => {
                     switch (event.type) {
-                        case Event.RemotePlay: await TrackPlayer.play(); break;
-                        case Event.RemotePause: await TrackPlayer.pause(); break;
-                        case Event.RemoteSeek: await TrackPlayer.seekTo(event.position); break;
-                        case Event.RemoteSkipBackward: await TrackPlayer.seekBy(-10); break;
-                        case Event.RemoteSkipForward: await TrackPlayer.seekBy(10); break;
+                        case Event.RemotePlay: await startPianoPlayback('remote'); break;
+                        case Event.RemotePause: pausePianoPlayback('remote'); break;
+                        case Event.RemoteSeek: await seekPianoPlayback(event.position); break;
+                        case Event.RemoteSkipBackward: await seekPianoBy(-10); break;
+                        case Event.RemoteSkipForward: await seekPianoBy(10); break;
                     }
                 });
 
-                TrackPlayer.destroy();
-                TrackPlayer.setupPlayer({
-                    contentType: 'music',
-                    handleAudioBecomingNoisy: true,
-                });
-                configureTrackPlayerCommands();
+                await ensurePlaybackAudio();
             } catch (error) {
                 console.error('TrackPlayer setup failed:', error);
             }
@@ -103,10 +108,18 @@ export default function RootLayout() {
 
     useEffect(() => registerTrackPlayerMediaSessionRefresh(), []);
 
-    const [stableUserId, setStableUserId] = useState<string | null>(null);
+    const installedHymnalsQuery = useInstalledHymnals();
+    const stableUserIdQuery = useStableUserId();
+    const BOOK_DATA = useMemo(
+        () => installedHymnalsQuery.data ?? {},
+        [installedHymnalsQuery.data],
+    );
+    const stableUserId = stableUserIdQuery.data ?? null;
+    const hymnalsReady = installedHymnalsQuery.isSuccess || installedHymnalsQuery.isError;
 
-    const [BOOK_DATA, SET_BOOK_DATA] = useState<Record<string, BookSummary>>({});
-    const [hymnalsLoaded, setHymnalsLoaded] = useState(false);
+    const SET_BOOK_DATA = useCallback((bookData: Record<string, BookSummary>) => {
+        queryClient.setQueryData(installedHymnalsQueryKey, bookData);
+    }, []);
     const [downloadProgressValues, setDownloadProgressValues] = useState<Record<string, number>>({});
     const [dismissedHymnalPackages, setDismissedHymnalPackages] = useState<Record<string, true>>({});
     const homeLayoutDoneRef = useRef(false);
@@ -126,6 +139,7 @@ export default function RootLayout() {
         return () => setHymnalDownloadProgressUpdater(null);
     }, []);
 
+    const preferences = usePreferences();
     const {
         featureIntroSeenVersion,
         setFeatureIntroSeenVersion,
@@ -160,12 +174,18 @@ export default function RootLayout() {
         clearFeatureFlagOverrides,
         resetPreferences,
         isPreferencesLoaded,
-    } = usePreferences();
+    } = preferences;
 
     const effectiveTheme: 'light' | 'dark' =
         themeOverride === 'light' || themeOverride === 'dark'
             ? themeOverride
             : (systemColorScheme ?? 'light');
+
+    const appIsReady =
+        loaded
+        && hymnalsReady
+        && isPreferencesLoaded
+        && stableUserIdQuery.isSuccess;
 
     const dismissHymnalPackage = useCallback((book: string) => {
         setDismissedHymnalPackages((prev) => ({ ...prev, [book]: true }));
@@ -182,17 +202,13 @@ export default function RootLayout() {
         setDismissedHymnalPackages({});
     }, []);
 
-    const previousReleaseTag = useRef<string | null | undefined>(undefined);
-    useEffect(() => {
-        if (previousReleaseTag.current === undefined) {
-            previousReleaseTag.current = hymnalReleaseTag;
-            return;
-        }
-        if (previousReleaseTag.current !== hymnalReleaseTag) {
-            clearAllDismissedHymnalPackages();
-            previousReleaseTag.current = hymnalReleaseTag;
-        }
-    }, [clearAllDismissedHymnalPackages, hymnalReleaseTag]);
+    const [rememberedReleaseTag, setRememberedReleaseTag] = useState<string | null | undefined>(undefined);
+    if (rememberedReleaseTag === undefined) {
+        setRememberedReleaseTag(hymnalReleaseTag);
+    } else if (rememberedReleaseTag !== hymnalReleaseTag) {
+        setDismissedHymnalPackages({});
+        setRememberedReleaseTag(hymnalReleaseTag);
+    }
 
     const completeHymnalPackage = useCallback(async (book: string, digest: string) => {
         dismissHymnalPackage(book);
@@ -203,7 +219,8 @@ export default function RootLayout() {
             digest,
         );
         const loadedData = await loadHymnals();
-        SET_BOOK_DATA(loadedData);
+        queryClient.setQueryData(installedHymnalsQueryKey, loadedData);
+        await invalidateSongCatalog(queryClient, book);
     }, [dismissHymnalPackage, hymnalReleaseTag]);
 
     const deleteHymnal = useCallback(async (book: string) => {
@@ -217,7 +234,8 @@ export default function RootLayout() {
             clearDismissedHymnalPackage(book);
 
             const updatedBooks = await loadHymnals();
-            SET_BOOK_DATA(updatedBooks);
+            queryClient.setQueryData(installedHymnalsQueryKey, updatedBooks);
+            removeSongCatalog(queryClient, book);
         } catch (error) {
             console.error("Failed to delete hymnal:", error);
         }
@@ -333,41 +351,6 @@ export default function RootLayout() {
         deleteHymnal,
     ]);
 
-    // Use shared I18n hook
-    const i18n = useI18n();
-
-
-    useEffect(() => {
-
-        getOrCreateStableUserId()
-            .then(setStableUserId)
-            .catch((error) => {
-                console.error('Error loading stable user id:', error);
-            });
-
-        loadHymnals()
-            .then((data) => {
-                SET_BOOK_DATA(data);
-                setHymnalsLoaded(true);
-            })
-            .catch((error) => {
-                console.error("Error loading hymnals:", error);
-                setHymnalsLoaded(true);
-            });
-    }, []);
-
-    useEffect(() => {
-        if (!loaded || !hymnalsLoaded || !isPreferencesLoaded) {
-            return;
-        }
-
-        if (error) {
-            console.log(error);
-        }
-
-        setAppIsReady(true);
-    }, [loaded, hymnalsLoaded, isPreferencesLoaded, error]);
-
     useEffect(() => {
         if (!appIsReady) {
             return;
@@ -382,7 +365,7 @@ export default function RootLayout() {
                 return cache;
             },
         }).catch(() => undefined);
-    }, [appIsReady, hymnalReleaseTag]);
+    }, [appIsReady, hymnalReleaseTag, BOOK_DATA]);
 
     if (!appIsReady || !stableUserId) {
         return null;
@@ -401,9 +384,9 @@ export default function RootLayout() {
         }} autocapture={{ captureScreens: false }}>
             <PostHogIdentity stableUserId={stableUserId} onFeatureFlagsReady={onFeatureFlagsReady} />
             <GestureHandlerRootView style={{ flex: 1 }}>
+                <PreferencesContext.Provider value={preferences}>
                 <HymnalContext.Provider value={context}>
                     <DownloadProgressContext.Provider value={downloadProgressValues}>
-                    <QueryClientProvider client={queryClient}>
                         <KeyboardProvider>
                             <BottomSheetModalProvider>
                                 <Stack
@@ -415,15 +398,14 @@ export default function RootLayout() {
                                                 : DefaultTheme.colors.background,
                                         },
                                     }}
-                                    initialRouteName="(main)"
                                 >
                                     <Stack.Screen name="(main)" options={{ headerShown: false }} />
                                 </Stack>
                             </BottomSheetModalProvider>
                         </KeyboardProvider>
-                    </QueryClientProvider>
                     </DownloadProgressContext.Provider>
                 </HymnalContext.Provider>
+                </PreferencesContext.Provider>
             </GestureHandlerRootView>
         </PostHogProvider>
     );

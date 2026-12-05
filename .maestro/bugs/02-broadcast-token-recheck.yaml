@@ -1,0 +1,46 @@
+appId: com.ChristopherW.acchmns
+name: Broadcast token recheck
+tags:
+  - automatable
+  - bug
+env:
+  BROADCAST_PIN: "1600"
+---
+# A failed validate_token on launch is supposed to clear the saved token.
+# This signs in, relaunches while the network is up, and expects Log Out.
+# A failure means the PIN screen or a spinner came back instead of the options.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Settings"
+- tapOn: "Broadcast"
+- runFlow:
+    when:
+      visible: "Please enter 4-digit PIN"
+    commands:
+      - tapOn:
+          text: "^1$"
+      - tapOn:
+          text: "^6$"
+      - tapOn:
+          text: "^0$"
+      - tapOn:
+          text: "^0$"
+- extendedWaitUntil:
+    visible: "Log Out"
+    timeout: 25000
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Home|Close"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - tapOn: "Close"
+- tapOn: "Settings"
+- tapOn: "Broadcast"
+- extendedWaitUntil:
+    visible: "Log Out"
+    timeout: 25000
+- assertNotVisible: "Please enter 4-digit PIN"
+- takeScreenshot: broadcast-after-relaunch

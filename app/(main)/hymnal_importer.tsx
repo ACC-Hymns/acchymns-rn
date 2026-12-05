@@ -13,7 +13,7 @@ import { useI18n } from '@/hooks/useI18n';
 import { RemoteHymnalPackage } from '@/scripts/hymnalUpdates';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import {
     ActivityIndicator,
     AppState,
@@ -30,43 +30,36 @@ type HymnalSection = {
     data: RemoteHymnalPackage[];
 };
 
+function subscribeAppState(listener: () => void) {
+    const subscription = AppState.addEventListener('change', listener);
+    return () => subscription.remove();
+}
+
+function getAppStateActive() {
+    return AppState.currentState === 'active';
+}
+
 export default function HymnalImporter() {
     const theme = useColorScheme() ?? 'light';
     const styles = makeStyles(theme as any);
     const isPresented = router.canGoBack();
     const context = useContext(HymnalContext);
     const i18n = useI18n();
-    const [isReady, setIsReady] = useState(false);
+    const isAppActive = useSyncExternalStore(subscribeAppState, getAppStateActive, () => true);
+    const updatesEnabled = Platform.OS === 'ios' ? isAppActive : true;
+    const clearedDismissalsRef = useRef<Set<string>>(new Set());
 
-    useEffect(() => {
-        if (Platform.OS === 'ios') {
-            if (AppState.currentState === 'active') {
-                const timer = setTimeout(() => setIsReady(true), 200);
-                return () => clearTimeout(timer);
-            }
-
-            const subscription = AppState.addEventListener('change', (nextAppState) => {
-                if (nextAppState === 'active') {
-                    setTimeout(() => setIsReady(true), 200);
-                }
-            });
-            return () => subscription.remove();
-        }
-
-        setIsReady(true);
-    }, []);
-
-    const { data, isPending, isError, refetch } = useHymnalUpdates(isReady);
+    const { data, isPending, isError, refetch } = useHymnalUpdates(updatesEnabled);
 
     useFocusEffect(
         useCallback(() => {
-            if (isReady && isPending && !data) {
+            if (updatesEnabled && isPending && !data) {
                 const timer = setTimeout(() => {
                     refetch();
                 }, 100);
                 return () => clearTimeout(timer);
             }
-        }, [data, isReady, isPending, refetch]),
+        }, [data, updatesEnabled, isPending, refetch]),
     );
 
     const bookSummaryMap = useMemo(() => {
@@ -108,19 +101,33 @@ export default function HymnalImporter() {
         }
 
         return nextSections;
-    }, [context?.BOOK_DATA, context?.dismissedHymnalPackages, data, i18n]);
+    }, [context, data, i18n]);
 
     useEffect(() => {
         if (!data?.outdatedHymnals.length || !context?.clearDismissedHymnalPackage) {
             return;
         }
 
-        for (const hymnal of data.outdatedHymnals) {
-            if (context.dismissedHymnalPackages?.[hymnal.id]) {
-                context.clearDismissedHymnalPackage(hymnal.id);
+        const outdatedIds = new Set(data.outdatedHymnals.map((hymnal) => hymnal.id));
+        for (const id of clearedDismissalsRef.current) {
+            if (!outdatedIds.has(id)) {
+                clearedDismissalsRef.current.delete(id);
             }
         }
+
+        for (const hymnal of data.outdatedHymnals) {
+            if (!context.dismissedHymnalPackages?.[hymnal.id]) {
+                clearedDismissalsRef.current.delete(hymnal.id);
+                continue;
+            }
+            if (clearedDismissalsRef.current.has(hymnal.id)) {
+                continue;
+            }
+            context.clearDismissedHymnalPackage(hymnal.id);
+            clearedDismissalsRef.current.add(hymnal.id);
+        }
     }, [
+        context,
         context?.clearDismissedHymnalPackage,
         context?.dismissedHymnalPackages,
         data?.outdatedHymnals,
@@ -149,6 +156,8 @@ export default function HymnalImporter() {
                     </StyledText>
                     <TouchableOpacity
                         onPress={() => refetch()}
+                        accessibilityRole="button"
+                        testID="hymnal-importer-retry-button"
                         style={{
                             marginTop: 20,
                             paddingVertical: 10,
@@ -168,6 +177,7 @@ export default function HymnalImporter() {
         <View style={styles.screenContainer}>
             {isPresented && (
                 <SectionList
+                    testID="hymnal-importer-list"
                     sections={sections}
                     keyExtractor={(item) => item.id}
                     contentContainerStyle={[styles.scrollView, { flexGrow: 1 }]}
@@ -182,7 +192,7 @@ export default function HymnalImporter() {
                         </View>
                     )}
                     ListEmptyComponent={(
-                        <View style={{ alignItems: 'center', paddingTop: 40 }}>
+                        <View style={{ alignItems: 'center', paddingTop: 40 }} testID="hymnal-importer-empty-state">
                             <Ionicons name="checkmark-circle-outline" size={56} color={Colors[theme]['fadedText']} />
                             <StyledText style={[styles.descriptionText, { marginTop: 16 }]}>
                                 {i18n.t('allHymnalsUpToDate')}
@@ -191,7 +201,7 @@ export default function HymnalImporter() {
                     )}
                     renderSectionHeader={({ section: { title } }) => (
                         title ? (
-                            <StyledText style={styles.sectionTitle}>{title}</StyledText>
+                            <StyledText style={styles.sectionTitle} accessibilityRole="header">{title}</StyledText>
                         ) : null
                     )}
                     renderItem={({ item, section }) => (

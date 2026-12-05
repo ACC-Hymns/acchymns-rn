@@ -5,14 +5,26 @@ export const HeaderButton = (
         onPress,
         style,
         children,
+        accessibilityLabel,
+        accessibilityHint,
+        testID,
     }: {
         onPress?: () => void;
         style?: StyleProp<ViewStyle> | ((state: PressableStateCallbackType) => StyleProp<ViewStyle>);
         children: React.ReactNode;
+        accessibilityLabel?: string;
+        accessibilityHint?: string;
+        testID?: string;
     }
 ) => {
     return (
-        <Pressable onPress={onPress} style={Object.assign({}, {
+        <Pressable
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel}
+            accessibilityHint={accessibilityHint}
+            testID={testID}
+            style={Object.assign({}, {
                 alignContent: 'center',
                 justifyContent: 'center',
                 flexDirection: 'row',

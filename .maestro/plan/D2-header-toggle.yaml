@@ -1,0 +1,22 @@
+appId: com.ChristopherW.acchmns
+name: D2 Header toggles with a tap
+tags:
+  - automatable
+  - plan
+  - song
+---
+# test_plan D2. One tap on the sheet hides the header and a second tap brings it back.
+# Pinch zoom and Back to Top stay manual: Maestro has no pinch, and the GH 1 sheet fits the
+# screen, so there is nothing to scroll until it is zoomed.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- tapOn:
+    point: "50%,50%"
+- assertNotVisible: "More options"
+- tapOn:
+    point: "50%,50%"
+- assertVisible: "More options"

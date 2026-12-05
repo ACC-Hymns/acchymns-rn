@@ -1,0 +1,27 @@
+appId: com.ChristopherW.acchmns
+name: H5 Cancelling a remove keeps the book
+tags:
+  - automatable
+  - plan
+  - home
+---
+# test_plan H5. Book menu -> Remove Hymnal opens a confirmation. Cancel leaves the book
+# installed. H4 (confirm the removal, then re-download) deletes a book and stays manual.
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "hymnal-card-JH"
+- extendedWaitUntil:
+    visible:
+      id: "hymnal-more-menu-button"
+    timeout: 20000
+- tapOn:
+    id: "hymnal-more-menu-button"
+- tapOn: "Remove Hymnal"
+- assertVisible: "Cancel"
+- tapOn: "Cancel"
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    id: "tab-home"
+- assertVisible:
+    id: "hymnal-card-JH"

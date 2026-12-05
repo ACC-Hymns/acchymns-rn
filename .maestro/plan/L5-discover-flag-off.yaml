@@ -1,0 +1,31 @@
+appId: com.ChristopherW.acchmns
+name: L5 Discover tab hidden when its flag is forced off
+tags:
+  - automatable
+  - plan
+  - launch
+  - flags
+onFlowComplete:
+  - runFlow: ../subflows/reset-flags.yaml
+---
+# test_plan L5. Developer settings force discover-page off. After a relaunch the tab is
+# gone and the other tabs still work. reset-flags.yaml sets every flag back to Use remote.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/set-flag.yaml
+    env:
+      FLAG: "discover-page"
+      MODE: "off"
+- runFlow: ../subflows/launch.yaml
+- assertNotVisible:
+    id: "tab-discover"
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-bookmarks"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-home"
+- assertVisible:
+    id: "hymnal-card-GH"

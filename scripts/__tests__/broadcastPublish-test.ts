@@ -2,6 +2,10 @@ import { canPublishBroadcast, getBroadcastPublishOptions } from '@/scripts/broad
 import { HymnalContextType } from '@/constants/context';
 import { ECAMP_CHURCH_ID } from '@/constants/broadcastAuth';
 
+jest.mock('mqtt', () => ({
+    connect: jest.fn(),
+}));
+
 function makeContext(overrides: Partial<HymnalContextType> = {}): HymnalContextType {
     return {
         BOOK_DATA: {},

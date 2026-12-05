@@ -1,0 +1,25 @@
+appId: com.ChristopherW.acchmns
+name: P5 Unknown route can go home
+tags:
+  - automatable
+  - plan
+  - settings
+  - links
+---
+# test_plan P5. A route the app does not have shows the not-found screen, and its link
+# returns to Home.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      LINK: "acchymns:///this-route-does-not-exist"
+- extendedWaitUntil:
+    visible:
+      id: "not-found-home-link"
+    timeout: 15000
+- tapOn:
+    id: "not-found-home-link"
+- extendedWaitUntil:
+    visible:
+      id: "hymnal-card-GH"
+    timeout: 15000

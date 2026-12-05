@@ -1,12 +1,11 @@
 import { Colors } from '@/constants/Colors';
 
-import { StyleSheet, ScrollView, View } from 'react-native';
-
-import { TouchableOpacity } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { router, useNavigation } from 'expo-router';
 
-import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import { HymnalContext } from '@/constants/context';
 
@@ -57,7 +56,7 @@ export default function BroadcastBibleScreen() {
 
                         type: 'button',
 
-                        label: 'Back',
+                        label: i18n.t('back'),
 
                         icon: {
 
@@ -83,25 +82,21 @@ export default function BroadcastBibleScreen() {
 
         }
 
-    }, []);
+    }, [navigation, theme, i18n]);
 
     const context = useContext(HymnalContext);
 
     const contextRef = useRef(context);
-
-    contextRef.current = context;
-
-
-
-    const [isLoaded, setIsLoaded] = useState(false);
-
     useEffect(() => {
-        ensureScriptureReferencesLoaded()
-            .catch((error) => console.error('Error loading bible references:', error))
-            .finally(() => setIsLoaded(true));
-    }, []);
+        contextRef.current = context;
+    }, [context]);
 
 
+
+    const { isPending, isError } = useQuery({
+        queryKey: ['scripture-references'],
+        queryFn: ensureScriptureReferencesLoaded,
+    });
 
     async function handle_send(data: Reading) {
 
@@ -175,33 +170,37 @@ export default function BroadcastBibleScreen() {
 
                     <View style={{ justifyContent: 'center', alignItems: 'center' }}>
 
-                        {isLoaded && Array.from({ length: SCRIPTURE_PICKER_COUNT }, (_, index) => (
+                        {isPending ? (
+                            <ActivityIndicator size="large" />
+                        ) : isError ? (
+                            <StyledText style={[styles.settingsText, { color: Colors[theme].fadedText }]}>
+                                Failed to load Bible references.
+                            </StyledText>
+                        ) : (
+                            <>
+                                {Array.from({ length: SCRIPTURE_PICKER_COUNT }, (_, index) => (
+                                    <ScripturePicker
+                                        key={index}
+                                        pickerIndex={index}
+                                        send={handle_send}
+                                    />
+                                ))}
 
-                            <ScripturePicker
-
-                                key={index}
-
-                                pickerIndex={index}
-
-                                send={handle_send}
-
-                            />
-
-                        ))}
-
-
-
-                            <TouchableOpacity
-                                style={styles.clearButton}
-                                onPress={clearScreen}
-                            >
-                                <Ionicons
-                                    name='trash-outline'
-                                    size={18}
-                                    color='white'
-                                />
-                                <StyledText style={styles.actionButtonLabel}>{i18n.t('clearScreen')}</StyledText>
-                            </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={styles.clearButton}
+                                    onPress={clearScreen}
+                                    accessibilityRole="button"
+                                    testID="broadcast-bible-clear-button"
+                                >
+                                    <Ionicons
+                                        name='trash-outline'
+                                        size={18}
+                                        color='white'
+                                    />
+                                    <StyledText style={styles.actionButtonLabel}>{i18n.t('clearScreen')}</StyledText>
+                                </TouchableOpacity>
+                            </>
+                        )}
 
                     </View>
 

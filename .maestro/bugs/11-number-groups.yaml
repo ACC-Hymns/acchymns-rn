@@ -1,0 +1,31 @@
+appId: com.ChristopherW.acchmns
+name: Number groups
+tags:
+  - automatable
+  - bug
+---
+# The first group is capped at rangeStart + 98. Gospel Hymns starts at 1, so
+# 1-99 is the special case and 100-199 should still include 199. A missing
+# exact "199" cell means that number was omitted.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Home"
+- tapOn: "Gospel Hymns"
+- extendedWaitUntil:
+    visible: ".*1 - 99.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*100 - 199.*"
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 50
+    centerElement: true
+- tapOn: ".*100 - 199.*"
+- scrollUntilVisible:
+    element:
+      text: "^199$"
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 50
+- assertVisible:
+    text: "^199$"
+- takeScreenshot: group-100

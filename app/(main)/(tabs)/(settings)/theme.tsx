@@ -1,9 +1,8 @@
 import { Colors, supportedThemes } from '@/constants/Colors';
-import { Text, StyleSheet, SafeAreaView, ScrollView, View, TouchableHighlight, Switch, Platform } from 'react-native';
-import { TouchableOpacity } from 'react-native';
-import { router, useNavigation, useRouter } from 'expo-router';
-import React, { useContext, useEffect, useLayoutEffect, useState } from 'react';
-import { Divider } from 'react-native-elements';
+import { StyleSheet, ScrollView, View, TouchableHighlight, Switch, Platform } from 'react-native';
+import { router, useNavigation } from 'expo-router';
+import React, { useContext, useLayoutEffect } from 'react';
+import { SettingsDivider as Divider } from '@/components/SettingsDivider';
 import { HymnalContext } from '@/constants/context';
 import { useI18n } from '@/hooks/useI18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -16,6 +15,7 @@ export default function ThemeScreen() {
     const theme = useColorScheme() ?? 'light';
     const styles = makeStyles(theme as any);
     const navigation = useNavigation();
+    const i18n = useI18n();
     useLayoutEffect(() => {
         if (isIOS26DesignDisabled()) {
 
@@ -23,7 +23,7 @@ export default function ThemeScreen() {
                 unstable_headerLeftItems: () => [
                     {
                         type: 'button',
-                        label: 'Back',
+                        label: i18n.t('back'),
                         icon: {
                             type: 'sfSymbol',
                             name: 'chevron.left'
@@ -36,41 +36,32 @@ export default function ThemeScreen() {
                 ]
             });
         }
-    }, []);
+    }, [navigation, theme, i18n]);
     const context = useContext(HymnalContext);
 
-    const i18n = useI18n();
 
-    const [selectedTheme, setSelectedTheme] = useState<string>(context?.themeOverride ?? 'system');
-
-    useEffect(() => {
-        const t = context?.themeOverride;
-        if (t === 'system' || t === 'light' || t === 'dark') {
-            setSelectedTheme(t);
-        }
-    }, [context?.themeOverride]);
+    const selectedTheme = context?.themeOverride ?? 'system';
 
     const themeName = (theme: string) => {
         return theme === 'system' ? i18n.t('systemDefault') : theme === 'light' ? i18n.t('lightMode') : i18n.t('darkMode');
     }
-
-    useEffect(() => {
-        context?.setThemeOverride(selectedTheme);
-    }, [selectedTheme]);
 
     return (
         <>
             <View style={{ flex: 1, backgroundColor: Colors[theme]['background'] }}>
                 <ScrollView style={styles.scrollView}>
                     <View style={{}}>
-                        <StyledText style={styles.settingsLabel}>{i18n.t('theme').toUpperCase()}</StyledText>
+                        <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('theme').toUpperCase()}</StyledText>
                     </View>
                     <View style={[styles.settingsContainer]}>
                         {supportedThemes.map((themeItem) => (
                             <React.Fragment key={themeItem}>
                                 <TouchableHighlight
-                                    onPress={() => setSelectedTheme(themeItem)}
+                                    onPress={() => context?.setThemeOverride(themeItem)}
                                     underlayColor={Colors[theme].divider}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{ selected: selectedTheme === themeItem }}
+                                    testID={`theme-option-${themeItem}`}
                                 >
                                     <View style={styles.settingsItem}>
                                         <StyledText style={styles.settingsText}>
@@ -90,16 +81,19 @@ export default function ThemeScreen() {
                     {theme === 'dark' && (
                         <>
                             <View style={{ marginTop: 24 }}>
-                                <StyledText style={styles.settingsLabel}>{i18n.t('other').toUpperCase()}</StyledText>
+                                <StyledText style={styles.settingsLabel} accessibilityRole="header">{i18n.t('other').toUpperCase()}</StyledText>
                             </View>
                             <View style={[styles.settingsContainer]}>
                                 <TouchableHighlight
                                     underlayColor={Colors[theme].divider}
+                                    accessible={false}
                                 >
                                     <View style={styles.settingsItem}>
-                                        <StyledText style={styles.settingsText}>{i18n.t('invertSheetMusic')}</StyledText>
+                                        <StyledText style={styles.settingsText} accessible={false}>{i18n.t('invertSheetMusic')}</StyledText>
                                         <View>
                                             <Switch
+                                                accessibilityLabel={i18n.t('invertSheetMusic')}
+                                                testID="theme-invert-switch"
                                                 trackColor={{ true: Platform.OS === 'ios' ? Colors[theme].primary : Colors[theme].primaryFaded }}
                                                 thumbColor={Platform.OS === 'ios' ? 'white' : context?.invertSheetMusic ? Colors[theme].primary : Colors[theme].fadedIcon}
                                                 value={context?.invertSheetMusic ?? false}

@@ -1,0 +1,14 @@
+appId: com.ChristopherW.acchmns
+name: Second download tap drops completion
+tags:
+  - bug
+  - not-automatable
+---
+# Reproducing this starts a real hymnal download and then taps the row again,
+# which can leave the book missing until a cold start. Not run against the
+# seeded library.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Settings"
+- tapOn: "Add Hymnal"
+- assertVisible: "Add Hymnal"
+- takeScreenshot: add-hymnal-before-download

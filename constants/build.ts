@@ -10,5 +10,9 @@ export function isDevelopmentOrPreviewBuild(): boolean {
 }
 
 export function isDeveloperSettingsEnabled(developerMode: boolean | null | undefined): boolean {
-    return isDevelopmentOrPreviewBuild() || Boolean(developerMode);
+    if (developerMode != null) {
+        return developerMode;
+    }
+
+    return isDevelopmentOrPreviewBuild();
 }

@@ -1,0 +1,24 @@
+appId: com.ChristopherW.acchmns
+name: B5 Song number keeps at most 3 digits
+tags:
+  - automatable
+  - plan
+  - broadcast
+onFlowComplete:
+  - runFlow: ../subflows/sign-out-broadcast.yaml
+---
+# test_plan B5 (bugs/15-broadcast-number-length). Typing 1000 into Set Song Number must
+# not leave four digits. Send and Clear Screen are not tapped.
+- runFlow: ../subflows/launch.yaml
+- runFlow: ../subflows/sign-in-broadcast.yaml
+- tapOn:
+    id: "broadcast-options-set-song-number"
+- extendedWaitUntil:
+    visible:
+      id: "broadcast-song-number-input"
+    timeout: 15000
+- tapOn:
+    id: "broadcast-song-number-input"
+- inputText: "1000"
+- assertNotVisible: "1000"
+- takeScreenshot: song-number-three-digits

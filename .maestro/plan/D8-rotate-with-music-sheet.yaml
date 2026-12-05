@@ -1,0 +1,28 @@
+appId: com.ChristopherW.acchmns
+name: D8 Rotate with the music sheet open
+tags:
+  - automatable
+  - plan
+  - song
+  - rotation
+---
+# test_plan D8. Rotate to landscape and back with the sheet open. The sheet can be dismissed
+# and the song is still GH 1. Android may go full screen and iOS stays short; neither may
+# freeze or lose the close control. The iOS app is portrait-locked (app.json), so on iOS this
+# mostly proves a rotation request does not break anything.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- runFlow: ../subflows/open-music-sheet.yaml
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible:
+    id: "music-sheet-segmented-control"
+- runFlow: ../subflows/close-music-sheet.yaml
+- assertVisible:
+    id: "song-screen-GH-1"

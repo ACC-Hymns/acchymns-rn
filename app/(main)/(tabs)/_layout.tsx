@@ -1,4 +1,4 @@
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { HymnalContext } from '@/constants/context';
 import { useI18n } from '@/hooks/useI18n';
@@ -10,7 +10,8 @@ import StyledText from '@/components/StyledText';
 import { router, usePathname } from 'expo-router';
 import { isIOS26DesignEnabled } from '@/constants/iosDesign';
 import { useTabBarMediaTrack } from '@/hooks/useTabBarMediaTrack';
-import TrackPlayer, { MediaItem, useIsPlaying } from '@rntp/player';
+import { MediaItem } from '@rntp/player';
+import { togglePianoPlayback, usePianoPlayback } from '@/constants/trackPlayer';
 import { useAppFeatureFlag, isFeatureFlagEnabled } from '@/hooks/useAppFeatureFlag';
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { shouldShowFeatureIntro } from '@/hooks/useFeatureIntro';
@@ -49,9 +50,7 @@ function useBottomAccessoryRemountOnResize(enabled: boolean) {
     const skipInitialResizeRef = useRef(true);
 
     useEffect(() => {
-
         if (!enabled) {
-            setMounted(true);
             return;
         }
 
@@ -79,7 +78,7 @@ function useBottomAccessoryRemountOnResize(enabled: boolean) {
         };
     }, [enabled, width, height]);
 
-    return { mounted, mountKey };
+    return { mounted: enabled ? mounted : true, mountKey };
 }
 
 function RegularAccessoryPlayer({
@@ -97,12 +96,14 @@ function RegularAccessoryPlayer({
     onOpenTrack: () => void;
     onLayout?: (event: { nativeEvent: { layout: { height: number } } }) => void;
 }) {
+    const i18n = useI18n();
     return (
         <View
             pointerEvents="box-none"
             style={styles.measurementRoot}
             collapsable={false}
             onLayout={onLayout}
+            testID="now-playing-accessory"
         >
             <View style={[styles.regularAccessorySlot, { backgroundColor: Colors[theme].liquidGlass }]}>
                 <View style={styles.regularAccessory}>
@@ -113,16 +114,28 @@ function RegularAccessoryPlayer({
                             <Ionicons name="musical-notes" size={16} color={Colors[theme].text} />
                         </View>
                     )}
-                    <Pressable style={styles.trackInfo} onPress={onOpenTrack}>
+                    <Pressable
+                        style={styles.trackInfo}
+                        onPress={onOpenTrack}
+                        accessibilityRole="button"
+                        accessibilityLabel={[track.title || i18n.t('nowPlaying'), track.artist || 'Hymnal'].join(', ')}
+                        testID="now-playing-open-song"
+                    >
                         <StyledText numberOfLines={1} style={[styles.trackTitle, { color: Colors[theme].text }]}>
-                            {track.title || 'Now Playing'}
+                            {track.title || i18n.t('nowPlaying')}
                         </StyledText>
                         <StyledText numberOfLines={1} style={[styles.trackArtist, { color: Colors[theme].artistText }]}>
                             {track.artist || 'Hymnal'}
                         </StyledText>
                     </Pressable>
                 </View>
-                <Pressable style={styles.playButton} onPress={onTogglePlayback}>
+                <Pressable
+                    style={styles.playButton}
+                    onPress={onTogglePlayback}
+                    accessibilityRole="button"
+                    accessibilityLabel={playing ? i18n.t('pause') : i18n.t('play')}
+                    testID="now-playing-toggle-button"
+                >
                     <Ionicons
                         name={playing ? 'pause' : 'play'}
                         size={22}
@@ -147,6 +160,7 @@ function MediaBottomAccessoryContent({
     onTogglePlayback: () => void;
     onOpenTrack: () => void;
 }) {
+    const i18n = useI18n();
     const placement = NativeTabs.BottomAccessory.usePlacement?.() ?? 'regular';
     const { activePlacement, usesDualPlacement, setRegularHeight } = useContext(BottomAccessoryLayoutContext);
 
@@ -172,7 +186,9 @@ function MediaBottomAccessoryContent({
                     <Pressable
                         style={[styles.inlineAccessory, { backgroundColor: Colors[theme].liquidGlass }]}
                         onPress={onTogglePlayback}
-                        accessibilityLabel={playing ? 'Pause' : 'Play'}
+                        accessibilityRole="button"
+                        accessibilityLabel={playing ? i18n.t('pause') : i18n.t('play')}
+                        testID="now-playing-toggle-button"
                     >
                         <Ionicons
                             name={playing ? 'pause' : 'play'}
@@ -203,7 +219,6 @@ export default function TabLayout() {
 
     const context = useContext(HymnalContext);
     const theme = useColorScheme() ?? 'light';
-    const effectiveTheme: 'light' | 'dark' = useColorScheme() === 'dark' ? 'dark' : 'light';
     const pathname = usePathname();
     const isDiscoverRoute = pathname === '/discover';
     const ios26DesignEnabled = isIOS26DesignEnabled();
@@ -218,22 +233,20 @@ export default function TabLayout() {
         && !isDiscoverRoute
         && bottomAccessoryMounted;
     const discoverPageFlagEnabled = isFeatureFlagEnabled(useAppFeatureFlag('discover-page'));
+    const featureIntroSeenVersion = context?.featureIntroSeenVersion;
     const featureIntroNavigationAttemptedRef = useRef(false);
 
     useEffect(() => {
-        if (featureIntroNavigationAttemptedRef.current) {
+        if (featureIntroNavigationAttemptedRef.current || !context) {
             return;
         }
-        if (!context) {
-            return;
-        }
-        if (!shouldShowFeatureIntro(context.featureIntroSeenVersion)) {
+        if (!shouldShowFeatureIntro(featureIntroSeenVersion)) {
             return;
         }
 
         featureIntroNavigationAttemptedRef.current = true;
         router.replace('/(main)/feature-intro');
-    }, [context, context?.featureIntroSeenVersion]);
+    }, [context, featureIntroSeenVersion]);
 
     const i18n = useI18n();
     const { data: hymnalUpdates } = useHymnalUpdates();
@@ -243,8 +256,10 @@ export default function TabLayout() {
         : null;
     const [regularAccessoryHeight, setRegularAccessoryHeight] = useState<number | null>(null);
     const usesDualPlacement = Platform.OS === 'ios';
+    const measuredHeight =
+        bottomAccessoryMounted && usesDualPlacement ? regularAccessoryHeight : null;
     const activePlacement: 'regular' | 'inline' =
-        !usesDualPlacement || regularAccessoryHeight === null || regularAccessoryHeight >= REGULAR_COLLAPSED_HEIGHT
+        !usesDualPlacement || measuredHeight === null || measuredHeight >= REGULAR_COLLAPSED_HEIGHT
             ? 'regular'
             : 'inline';
     const bottomAccessoryLayoutContext = useMemo(
@@ -256,7 +271,7 @@ export default function TabLayout() {
         [activePlacement, usesDualPlacement],
     );
 
-    const playing = useIsPlaying();
+    const { playing } = usePianoPlayback();
     const openBottomAccessoryTrack = useCallback(() => {
         const routeParams = parseMediaId(tabBarMediaTrack?.mediaId);
         if (!routeParams) return;
@@ -270,24 +285,17 @@ export default function TabLayout() {
             },
         });
     }, [tabBarMediaTrack?.mediaId]);
-    const toggleBottomAccessoryPlayback = useCallback(async () => {
-        if (playing) {
-            await TrackPlayer.pause();
-            return;
-        }
-        await TrackPlayer.play();
-    }, [playing]);
-
-    useEffect(() => {
-        if (!bottomAccessoryMounted || !usesDualPlacement) {
-            setRegularAccessoryHeight(null);
-        }
-    }, [bottomAccessoryMounted, usesDualPlacement]);
+    const toggleBottomAccessoryPlayback = useCallback(() => {
+        void togglePianoPlayback('tab-accessory').catch((error) => {
+            console.log('[playback] tab-accessory: play failed', error);
+        });
+    }, []);
 
     return (
         <BottomAccessoryLayoutContext.Provider value={bottomAccessoryLayoutContext}>
             <NativeTabs 
-            indicatorColor={Colors[theme].primaryFaded} 
+            indicatorColor={Colors[theme].primaryFaded}
+            rippleColor={Colors[theme].tabRipple} 
             labelVisibilityMode='labeled' 
             disableTransparentOnScrollEdge={true} 
             backgroundColor={Colors[theme].settingsButton} 
@@ -307,6 +315,7 @@ export default function TabLayout() {
                     </NativeTabs.BottomAccessory>
                 ) : null}
                 <NativeTabs.Trigger name="(home)"
+                    testID="tab-home"
                     contentStyle={{ backgroundColor: Colors[theme].background }}
                 >
                     <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('home')}</NativeTabs.Trigger.Label>
@@ -316,6 +325,7 @@ export default function TabLayout() {
                     }} selectedColor={Colors[theme].tabIconSelected} />
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="search"
+                    testID="tab-search"
                     contentStyle={{ backgroundColor: Colors[theme].background }}
                 >
                     <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('search')}</NativeTabs.Trigger.Label>
@@ -329,6 +339,7 @@ export default function TabLayout() {
                 {discoverPageFlagEnabled && (
                     context?.discoverPageVisited !== true ? (
                         <NativeTabs.Trigger name="discover"
+                            testID="tab-discover"
                             contentStyle={{ backgroundColor: Colors[theme].background }}
                         >
                             <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('discover')}</NativeTabs.Trigger.Label>
@@ -340,6 +351,7 @@ export default function TabLayout() {
                         </NativeTabs.Trigger>
                     ) : (
                         <NativeTabs.Trigger name="discover"
+                            testID="tab-discover"
                             contentStyle={{ backgroundColor: Colors[theme].background }}
                         >
                             <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('discover')}</NativeTabs.Trigger.Label>
@@ -352,6 +364,7 @@ export default function TabLayout() {
                 )}
                
                 <NativeTabs.Trigger name="bookmarks"
+                    testID="tab-bookmarks"
                     contentStyle={{ backgroundColor: Colors[theme].background }}
                 >
                     <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('bookmarks')}</NativeTabs.Trigger.Label>
@@ -361,6 +374,7 @@ export default function TabLayout() {
                     }} selectedColor={Colors[theme].tabIconSelected} />
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="(settings)"
+                    testID="tab-settings"
                     contentStyle={{ backgroundColor: Colors[theme].background }}
                 >
                     <NativeTabs.Trigger.Label selectedStyle={{ color: Colors[theme].text }}>{i18n.t('settings')}</NativeTabs.Trigger.Label>

@@ -1,0 +1,13 @@
+appId: com.ChristopherW.acchmns
+name: Other non-UI issues
+tags:
+  - bug
+  - not-automatable
+---
+# hashFolder is unused, corrupt hymnal folders are left in place, search's
+# isNavigating flag is never set true, and the root layout polyfills globals.
+# None of these have a screen to assert.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Home"
+- assertVisible: "Settings"
+- takeScreenshot: home

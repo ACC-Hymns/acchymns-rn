@@ -1,22 +1,26 @@
-import { HymnalContext } from '@/constants/context';
-import { useContext, useEffect, useState } from 'react';
-import { Appearance, useColorScheme as useSystemColorScheme } from 'react-native';
+import { PreferencesContext } from '@/hooks/usePreferences';
+import { useContext, useSyncExternalStore } from 'react';
+import { Appearance } from 'react-native';
+
+function subscribeToSystemColorScheme(callback: () => void) {
+  const subscription = Appearance.addChangeListener(() => {
+    callback();
+  });
+  return () => subscription.remove();
+}
 
 export function useColorScheme(): 'light' | 'dark' {
-  const context = useContext(HymnalContext);
-  const systemTheme = useSystemColorScheme();
-  const override = context?.themeOverride;
-
-  const [hasHydrated, setHasHydrated] = useState(false);
-  useEffect(() => {
-    setHasHydrated(true);
-  }, []);
+  const preferences = useContext(PreferencesContext);
+  const override = preferences?.themeOverride;
+  const systemColorScheme = useSyncExternalStore(
+    subscribeToSystemColorScheme,
+    () => Appearance.getColorScheme(),
+    () => null,
+  );
 
   if (override === 'light' || override === 'dark') {
     return override;
   }
 
-  const resolvedSystemTheme =
-    (hasHydrated ? systemTheme : null) ?? Appearance.getColorScheme();
-  return resolvedSystemTheme === 'dark' ? 'dark' : 'light';
+  return systemColorScheme === 'dark' ? 'dark' : 'light';
 }

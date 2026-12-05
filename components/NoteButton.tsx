@@ -1,37 +1,29 @@
-import React, { useEffect, useState } from "react";
-import { TouchableOpacity, Image, View } from "react-native";
+import React from "react";
+import { TouchableOpacity, Image } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { Asset } from "expo-asset";
 import { Clef, getNotePng, Note } from "@/constants/assets";
 import { Colors } from "@/constants/Colors";
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { isIOS26DesignEnabled } from "@/constants/iosDesign";
 
-const NoteButton = ({ note, clef, onClick }: { note: Note, clef: Clef, onClick: () => void }) => {
-	const [imageUri, setImageUri] = useState<string | null>(null);
+type NoteButtonProps = {
+	note: Note;
+	clef: Clef;
+	onClick: () => void;
+	/** Spoken label. Defaults to the note name (for example "C#"). */
+	accessibilityLabel?: string;
+	testID?: string;
+};
+
+const NoteButton = ({ note, clef, onClick, accessibilityLabel, testID }: NoteButtonProps) => {
 	const theme = useColorScheme() ?? 'light';
     const isLiquidGlass = isIOS26DesignEnabled();
 
-	useEffect(() => {
-
-		if(note.length === 0)
-			return;
-
-		const loadPng = async () => {
-			// Dynamically resolve asset
-			const asset = getNotePng(note, clef);
-
-			const resolvedAsset = Asset.fromModule(asset);
-			await resolvedAsset.downloadAsync();
-
-			setImageUri(resolvedAsset.localUri!);
-		};
-
-		loadPng();
-	}, [note, clef]);
-
 	if (note.length === 0) return (
 		<TouchableOpacity onPress={onClick}
+			accessibilityRole="button"
+			accessibilityLabel={accessibilityLabel}
+			testID={testID}
 			style={{
 				width: 65,
 				height: 65,
@@ -50,25 +42,15 @@ const NoteButton = ({ note, clef, onClick }: { note: Note, clef: Clef, onClick: 
 		</TouchableOpacity>
 	);
 
-	if(!imageUri) return (
-		<TouchableOpacity onPress={onClick}>
-			<View
-				style={{
-					width: 65,
-					height: 65,
-					borderColor: Colors[theme].border,
-					borderWidth: isLiquidGlass ? 0 : 1,
-					borderRadius: 12,
-					backgroundColor: Colors[theme].settingsButton,
-				}}
-			/>
-		</TouchableOpacity>
-	);
-
 	return (
-		<TouchableOpacity onPress={onClick}>
+		<TouchableOpacity
+			onPress={onClick}
+			accessibilityRole="button"
+			accessibilityLabel={accessibilityLabel ?? note}
+			testID={testID}
+		>
 			<Image
-				source={{ uri: imageUri }}
+				source={getNotePng(note, clef)}
 				style={{
 					width: 65,
 					height: 65,
