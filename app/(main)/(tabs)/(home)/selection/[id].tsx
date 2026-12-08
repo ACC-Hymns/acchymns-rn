@@ -1,4 +1,4 @@
-import React, { use, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { use, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, FlatList, Dimensions, Button, TouchableHighlight, Alert, Platform } from 'react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { HymnalContext } from '@/constants/context';
@@ -16,6 +16,8 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import Ionicons from '@react-native-vector-icons/ionicons'
 import { getKeypadColumns, getKeypadGridWidth } from '@/scripts/keypadGrid';
 import { useEcampBannerScrollContentInset } from '@/hooks/useEcampBannerScrollContentInset';
+import { groupSongNumbers } from '@/scripts/songNumberGroups';
+import { orderedSongNumbers } from '@/scripts/songOrder';
 
 const SONG_NUMBER_ITEM_SIZE = 60;
 const SONG_NUMBER_ITEM_MARGIN = 6;
@@ -177,6 +179,10 @@ export default function SelectionScreen() {
         SONG_NUMBER_ITEM_SIZE,
         SONG_NUMBER_ITEM_MARGIN,
     );
+    const songNumberGroups = useMemo(
+        () => groupSongNumbers(Object.keys(songs ?? {})),
+        [songs],
+    );
 
     useEffect(() => {
         const subscription = Dimensions.addEventListener('change', ({ window }) => {
@@ -194,7 +200,7 @@ export default function SelectionScreen() {
                         <View style={{ flex: 1 }}>
                             {(context?.legacyNumberGrouping) ? (
                                 <FlatList // NUMERICAL LIST
-                                    data={Object.keys(songs).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))}
+                                    data={orderedSongNumbers(Object.keys(songs))}
                                     keyExtractor={(item) => item}
                                     key={`legacy-${numColumns}`}
                                     numColumns={numColumns}
@@ -237,50 +243,15 @@ export default function SelectionScreen() {
                                 />
                             ) : (
                                 <FlatList
-                                    data={Object.keys(songs).reduce((ranges: number[], number: string) => {
-                                        const num = parseInt(number);
-                                        let rangeStart, rangeEnd;
-                                        if (num <= 99) {
-                                            rangeStart = 1;
-                                            rangeEnd = 99
-                                        } else {
-                                            rangeStart = Math.floor(num / 100) * 100;
-                                            rangeEnd = rangeStart + 99;
-                                        }
-
-                                        // Check if there are any songs in this range
-                                        const songsInRange = Object.keys(songs).some(songNumber => {
-                                            const n = parseInt(songNumber);
-                                            return n >= rangeStart && n <= rangeEnd;
-                                        });
-
-                                        if (!ranges.includes(rangeStart) && songsInRange) {
-                                            ranges.push(rangeStart);
-                                        }
-                                        return ranges;
-                                    }, [] as number[])}
+                                    data={songNumberGroups}
                                     key={`new-${numColumns}`}
                                     contentContainerStyle={{ paddingBottom: listBottomInset }}
-                                    keyExtractor={(rangeStart) => rangeStart.toString()}
-                                    renderItem={({ item: rangeStart, index }) => {
-                                        // Find the highest song number in this range
-                                        const maxInRange = Math.min(
-                                            (index == 0 ? rangeStart + 98 : rangeStart + 99),
-                                            Math.max(...Object.keys(songs)
-                                                .map(num => parseInt(num))
-                                                .filter(num => num >= rangeStart && num <= rangeStart + 99)
-                                            )
-                                        );
-
-                                        const songsInRange = Object.keys(songs)
-                                            .filter(num => {
-                                                const songNum = parseInt(num);
-                                                return songNum >= rangeStart && songNum <= maxInRange;
-                                            })
-                                            .sort((a, b) => parseInt(a) - parseInt(b));
+                                    keyExtractor={(group) => group.id}
+                                    renderItem={({ item: group, index }) => {
+                                        const songsInRange = group.songIds;
 
                                         return (
-                                            <View key={rangeStart} style={{ marginTop: index === 0 ? 12 : 0 }}>
+                                            <View key={group.id} style={{ marginTop: index === 0 ? 12 : 0 }}>
                                                 <TouchableOpacity
                                                 onPress={() => {
                                                     toggleDropdown(index.toString())
@@ -301,7 +272,7 @@ export default function SelectionScreen() {
                                                     marginHorizontal: 15,
                                                 }}>
                                                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, height: '100%' }}>
-                                                        <StyledText style={{ fontSize: 18, color: Colors[theme].text }}>{rangeStart === maxInRange ? rangeStart : `${rangeStart} - ${maxInRange}`}</StyledText>
+                                                        <StyledText style={{ fontSize: 18, color: Colors[theme].text }}>{group.label}</StyledText>
                                                         <Ionicons
                                                             name={openDropdowns[index.toString()] ? "chevron-up" : "chevron-down"}
                                                             size={18}

@@ -25,6 +25,7 @@ import { AudioPlayer, createAudioPlayer } from 'expo-audio';
 
 const NOTE_PLAYER_OPTIONS = { keepAudioSessionActive: true } as const;
 import { getHTMLStringFromSong } from '@/scripts/image_handler';
+import { orderedSongNumbers } from '@/scripts/songOrder';
 import Slider from '@react-native-community/slider';
 import { compareTitles, searchHymnary, SearchResult } from '@/scripts/hymnary_api';
 import { useReportAPI } from '@/scripts/report';
@@ -781,6 +782,28 @@ export default function DisplayScreen() {
 
     const [isZoomedOut, setIsZoomedOut] = useState(true);
     const [showBackToTop, setShowBackToTop] = useState(false);
+    const songNumbers = useMemo(
+        () => orderedSongNumbers(Object.keys(songs || {})),
+        [songs],
+    );
+    const lastSongSwipeAt = useRef(0);
+    const goToRelativeSong = useCallback((delta: number) => {
+        const now = Date.now();
+        if (now - lastSongSwipeAt.current < 700) {
+            return;
+        }
+        const currentIndex = songNumbers.indexOf(params.number);
+        const nextIndex = currentIndex + delta;
+        if (currentIndex < 0 || nextIndex < 0 || nextIndex >= songNumbers.length) {
+            return;
+        }
+        lastSongSwipeAt.current = now;
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        router.replace({
+            pathname: '/display/[id]/[number]',
+            params: { id: params.id, number: songNumbers[nextIndex] },
+        });
+    }, [params.id, params.number, songNumbers]);
 
     const onWebViewMessage = useCallback((event: { nativeEvent: { data: string } }) => {
         try {
@@ -793,18 +816,11 @@ export default function DisplayScreen() {
                 setShowBackToTop(!data.atTop);
                 return;
             }
-            if (Platform.OS === 'android' && data.type === 'horizontalSongSwipe') {
-                const songNumbers = Object.keys(songs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-                const currentIndex = songNumbers.indexOf(params.number);
-                if (currentIndex < 0) {
-                    return;
-                }
-                if (data.direction === 'right' && currentIndex > 0) {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    router.replace({ pathname: '/display/[id]/[number]', params: { id: params.id, number: songNumbers[currentIndex - 1] } });
-                } else if (data.direction === 'left' && currentIndex < songNumbers.length - 1) {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    router.replace({ pathname: '/display/[id]/[number]', params: { id: params.id, number: songNumbers[currentIndex + 1] } });
+            if (data.type === 'horizontalSongSwipe') {
+                if (data.direction === 'right') {
+                    goToRelativeSong(-1);
+                } else if (data.direction === 'left') {
+                    goToRelativeSong(1);
                 }
                 return;
             }
@@ -814,7 +830,7 @@ export default function DisplayScreen() {
         } catch (e) {
             console.error('Failed to parse WebView message', e);
         }
-    }, [songs, params.id, params.number]);
+    }, [goToRelativeSong]);
 
     const zoomDetectionJS = `
     (function() {
@@ -995,23 +1011,11 @@ export default function DisplayScreen() {
             .onEnd(() => {
                 'worklet';
                 if (Math.abs(offset.value) > MAX_OFFSET / 2) {
-                    if (offset.value > 0) {
-                        const songNumbers = Object.keys(songs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-                        const currentIndex = songNumbers.indexOf(params.number);
-                        if (currentIndex > 0) {
-                            scheduleOnRN(router.replace, { pathname: '/display/[id]/[number]', params: { id: params.id, number: songNumbers[currentIndex - 1] } });
-                        }
-                    } else {
-                        const songNumbers = Object.keys(songs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-                        const currentIndex = songNumbers.indexOf(params.number);
-                        if (currentIndex < songNumbers.length - 1) {
-                            scheduleOnRN(router.replace, { pathname: '/display/[id]/[number]', params: { id: params.id, number: songNumbers[currentIndex + 1] } });
-                        }
-                    }
+                    scheduleOnRN(goToRelativeSong, offset.value > 0 ? -1 : 1);
                 }
                 offset.value = withSpring(0, { damping: 100, mass: 0.1 });
             });
-    }, [isZoomedOut, params.id, params.number, songs]);
+    }, [goToRelativeSong, isZoomedOut]);
 
     return (
         <View style={[styles.container]}>
@@ -1051,7 +1055,6 @@ export default function DisplayScreen() {
                             ]}
                         >
                             {(() => {
-                                const songNumbers = Object.keys(songs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
                                 const currentIndex = songNumbers.indexOf(params.number);
                                 if (currentIndex <= 0) return null;
                                 return (
@@ -1073,7 +1076,6 @@ export default function DisplayScreen() {
                                 onLoadEnd={applyWebViewHeaderCompensation}
                             />
                             {(() => {
-                                const songNumbers = Object.keys(songs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
                                 const currentIndex = songNumbers.indexOf(params.number);
                                 if (currentIndex >= songNumbers.length - 1) return null;
                                 return (
@@ -1096,7 +1098,6 @@ export default function DisplayScreen() {
                         }}
                     >
                         {(() => {
-                            const songNumbers = Object.keys(songs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
                             const currentIndex = songNumbers.indexOf(params.number);
                             if (currentIndex <= 0) return null;
                             return (
@@ -1119,7 +1120,6 @@ export default function DisplayScreen() {
                             onLoadEnd={applyWebViewHeaderCompensation}
                         />
                         {(() => {
-                            const songNumbers = Object.keys(songs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
                             const currentIndex = songNumbers.indexOf(params.number);
                             if (currentIndex >= songNumbers.length - 1) return null;
                             return (

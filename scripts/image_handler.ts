@@ -2,7 +2,6 @@ import { BookSummary } from "@/constants/types";
 import { HYMNAL_FOLDER } from "./hymnals";
 import { File, Paths } from 'expo-file-system';
 import { Colors } from "@/constants/Colors";
-import { Platform } from "react-native";
 import { isIOS26DesignEnabled } from "@/constants/iosDesign";
 
 
@@ -34,9 +33,7 @@ async function getHTMLStringFromSong(
     // Calculate header height as percentage of viewport height
     const headerHeightVh = isLiquidGlass ? headerHeight * 110 : 0;
 
-    const isAndroid = Platform.OS === 'android';
-
-    // Common CSS for both PDF and image viewers (touch-action for Android is set in JS so zoomed pan works)
+    // Common CSS for both PDF and image viewers (touch-action is set in JS so zoomed pan works)
     const commonCSS = `
     body, html {
         -webkit-touch-callout: none;
@@ -64,7 +61,7 @@ async function getHTMLStringFromSong(
     }
   `;
 
-    const androidRnBridgeScript = isAndroid ? `
+    const songSwipeScript = `
     <script>
     (function () {
         function syncTouchAction() {
@@ -134,7 +131,7 @@ async function getHTMLStringFromSong(
         document.addEventListener('touchend', onTouchEnd, { passive: true });
         document.addEventListener('touchcancel', function () { tracking = false; }, { passive: true });
     })();
-    </script>` : '';
+    </script>`;
 
     if (isPDF) {
         // PDF viewer using PDF.js
@@ -301,7 +298,7 @@ async function getHTMLStringFromSong(
             document.getElementById('loading').textContent = 'Error loading PDF: ' + error.message;
         });
     </script>
-    ${androidRnBridgeScript}
+    ${songSwipeScript}
 </body>
 </html>`;
     } else {
@@ -327,7 +324,7 @@ async function getHTMLStringFromSong(
     <div class="content-container">
         <img id="songImage" class="fit-width-image" src="${dataUri}" alt="Hymn ${songId}">
     </div>
-    ${androidRnBridgeScript}
+    ${songSwipeScript}
 </body>
 </html>`;
     }
