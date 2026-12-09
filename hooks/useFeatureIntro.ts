@@ -9,8 +9,17 @@ export function getCurrentAppVersion(): string {
         ?? '0';
 }
 
+/** Patch releases share one intro. 5.0.0 and 5.0.1 are the same release. */
+function featureIntroReleaseKey(version: string): string {
+    const [major = '0', minor = '0'] = version.split('.');
+    return `${major}.${minor}`;
+}
+
 export function shouldShowFeatureIntro(seenVersion: string | null | undefined): boolean {
-    return seenVersion !== getCurrentAppVersion();
+    if (!seenVersion) {
+        return true;
+    }
+    return featureIntroReleaseKey(seenVersion) !== featureIntroReleaseKey(getCurrentAppVersion());
 }
 
 export function useFeatureIntroSlides(discoverPageEnabled: boolean): FeatureIntroSlideConfig[] {

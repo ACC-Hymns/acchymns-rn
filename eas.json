@@ -9,13 +9,11 @@
       "developmentClient": true,
       "distribution": "store",
       "env": {
-        "DISABLE_RNREPO": "1",
         "EXPO_USE_PRECOMPILED_MODULES": "0",
         "EXPO_PUBLIC_AWS_IOT_ENDPOINT": "a38oag019dsx4y-ats.iot.us-east-2.amazonaws.com"
       },
       "ios": {
         "env": {
-          "DISABLE_RNREPO": "1",
           "EXPO_USE_PRECOMPILED_MODULES": "0",
           "EXPO_PUBLIC_AWS_IOT_ENDPOINT": "a38oag019dsx4y-ats.iot.us-east-2.amazonaws.com"
         }
@@ -30,14 +28,12 @@
       "distribution": "internal",
       "channel": "preview",
       "env": {
-        "DISABLE_RNREPO": "1",
         "EXPO_PUBLIC_AWS_IOT_ENDPOINT": "a38oag019dsx4y-ats.iot.us-east-2.amazonaws.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "DISABLE_RNREPO": "1",
         "EXPO_PUBLIC_AWS_IOT_ENDPOINT": "a38oag019dsx4y-ats.iot.us-east-2.amazonaws.com"
       },
       "android": {

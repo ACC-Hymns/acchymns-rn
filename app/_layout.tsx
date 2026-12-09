@@ -21,6 +21,7 @@ import {
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PostHogProvider } from 'posthog-react-native'
 import { PostHogIdentity } from '@/components/PostHogIdentity';
+import { postHogProviderConfig, readPostHogApiKey } from '@/constants/posthog';
 import 'react-native-url-polyfill/auto';
 import 'react-native-get-random-values';
 import { Buffer } from 'buffer';
@@ -371,17 +372,14 @@ function RootLayoutContent() {
         return null;
     }
 
-    const POSTHOG_API_KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY;
-    if (!POSTHOG_API_KEY) {
-        console.error('POSTHOG_API_KEY is not set');
-    }
+    const postHog = postHogProviderConfig(readPostHogApiKey(), stableUserId);
     return (
-        <PostHogProvider apiKey={POSTHOG_API_KEY} options={{
-            host: "https://us.i.posthog.com",
-            bootstrap: {
-                distinctId: stableUserId,
-            },
-        }} autocapture={{ captureScreens: false }}>
+        <PostHogProvider
+            projectToken={postHog.projectToken}
+            client={postHog.client}
+            options={postHog.options}
+            autocapture={{ captureScreens: false }}
+        >
             <PostHogIdentity stableUserId={stableUserId} onFeatureFlagsReady={onFeatureFlagsReady} />
             <GestureHandlerRootView style={{ flex: 1 }}>
                 <PreferencesContext.Provider value={preferences}>

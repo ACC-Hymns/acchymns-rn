@@ -7,6 +7,14 @@ buildscript {
   }
   dependencies {
     classpath('com.android.tools.build:gradle')
+    def rnrepoDir = new File(
+      providers.exec {
+        workingDir(rootDir)
+        commandLine("node", "--print", "require.resolve('@rnrepo/build-tools/package.json')")
+      }.standardOutput.asText.get().trim()
+    ).getParentFile().absolutePath
+    classpath fileTree(dir: "${rnrepoDir}/gradle-plugin/build/libs", include: ["prebuilds-plugin.jar"])
+
     classpath('com.facebook.react:react-native-gradle-plugin')
     def kotlinVersion = findProperty('android.kotlinVersion')
     classpath(kotlinVersion ? "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion" : 'org.jetbrains.kotlin:kotlin-gradle-plugin')
@@ -22,4 +30,18 @@ allprojects {
 }
 
 apply plugin: "expo-root-project"
+
+allprojects {
+    repositories {
+        exclusiveContent {
+            forRepository {
+                maven { url "https://packages.rnrepo.org/releases" }
+            }
+            filter {
+                includeGroup "org.rnrepo.public"
+            }
+        }
+    }
+}
+
 apply plugin: "com.facebook.react.rootproject"

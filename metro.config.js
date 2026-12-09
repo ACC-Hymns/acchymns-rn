@@ -1,12 +1,14 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
-const { getDefaultConfig } = require('expo/metro-config');
+// getPostHogExpoConfig tags each bundle with a debug id so EAS Build can upload
+// Hermes source maps. See https://docs.expo.dev/guides/using-posthog#source-maps
+const { getPostHogExpoConfig } = require('posthog-react-native/metro');
 
 const {
     wrapWithReanimatedMetroConfig,
 } = require('react-native-reanimated/metro-config');
 
 /** @type {import('expo/metro-config').MetroConfig} */
-const config = getDefaultConfig(__dirname);
+const config = getPostHogExpoConfig(__dirname);
 
 const { transformer, resolver } = config;
 

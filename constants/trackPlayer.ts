@@ -27,9 +27,13 @@ const PIANO_MIME_TYPE = 'audio/mpeg';
 /**
  * Playback category, including while the ringer switch is silent.
  * `doNotMix` is the session expo-audio needs for lock-screen controls.
+ * Without `shouldPlayInBackground`, expo-audio pauses every player in
+ * `OnAppEntersBackground`, so leaving the app (swipe up on iOS) stops the hymn.
+ * `UIBackgroundModes` already includes `audio`.
  */
 const PLAYBACK_AUDIO_MODE = {
     playsInSilentMode: true,
+    shouldPlayInBackground: true,
     interruptionMode: 'doNotMix',
 } as const;
 

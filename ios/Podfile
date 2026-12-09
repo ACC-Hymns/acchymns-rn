@@ -1,3 +1,9 @@
+require Pod::Executable.execute_command('node', ['-p',
+  'require.resolve(
+  "@rnrepo/build-tools/cocoapods-plugin/lib/plugin.rb",
+  {paths: [process.argv[1]]},
+)', __dir__]).strip
+
 # Set by expo-router. This enables Fabric-only features from react-native-screens
 ENV['RNS_GAMMA_ENABLED'] ||= '1'
 # @preeternal/react-native-file-hash begin
@@ -90,6 +96,7 @@ target 'Hymnal' do
   pod 'SSZipArchive', :podspec => "#{vendor_specs}/SSZipArchive.podspec.json"
 
   post_install do |installer|
+    rnrepo_post_install(installer)
     react_native_post_install(
       installer,
       config[:reactNativePath],

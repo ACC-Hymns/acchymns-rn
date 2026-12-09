@@ -64,10 +64,17 @@ describe('shouldShowFeatureIntro', () => {
         expect(shouldShowFeatureIntro('5.4.3')).toBe(false);
     });
 
-    it('is true when the seen version is missing or different', () => {
+    it('stays hidden for a patch update of a release the user already saw', () => {
+        mockApplicationState.nativeApplicationVersion = '5.0.1';
+        expect(shouldShowFeatureIntro('5.0.0')).toBe(false);
+        expect(shouldShowFeatureIntro('5.0.1')).toBe(false);
+    });
+
+    it('is true when the seen version is missing or from another minor release', () => {
         expect(shouldShowFeatureIntro(null)).toBe(true);
         expect(shouldShowFeatureIntro(undefined)).toBe(true);
         expect(shouldShowFeatureIntro('1.0.0')).toBe(true);
+        expect(shouldShowFeatureIntro('5.3.9')).toBe(true);
     });
 });
 

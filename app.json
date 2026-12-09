@@ -43,6 +43,10 @@
         "foregroundImage": "./assets/icons/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
+      "buildArchs": [
+        "armeabi-v7a",
+        "arm64-v8a"
+      ],
       "intentFilters": [
         {
           "action": "VIEW",
@@ -67,7 +71,11 @@
       ],
       "permissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS"
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.ChristopherW.acchmns"
     },
@@ -92,10 +100,34 @@
           "fonts": [
             "./assets/fonts/latoregular.ttf",
             "./assets/fonts/latoblack.ttf",
+            "./assets/fonts/latobold.ttf",
+            "./assets/fonts/latoregular.ttf",
+            "./assets/fonts/latoblack.ttf",
             "./assets/fonts/latobold.ttf"
           ],
           "android": {
             "fonts": [
+              {
+                "fontFamily": "Lato",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/latoregular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "./assets/fonts/latoblack.ttf",
+                    "weight": 900
+                  },
+                  {
+                    "path": "./assets/fonts/latobold.ttf",
+                    "weight": 700
+                  },
+                  {
+                    "path": "./assets/fonts/latobold.ttf",
+                    "weight": 500
+                  }
+                ]
+              },
               {
                 "fontFamily": "Lato",
                 "fontDefinitions": [
@@ -154,7 +186,14 @@
       "expo-sharing",
       "expo-status-bar",
       "@react-native-vector-icons/ionicons",
-      "@preeternal/react-native-file-hash"
+      "@preeternal/react-native-file-hash",
+      "@rnrepo/expo-config-plugin",
+      [
+        "posthog-react-native/expo",
+        {
+          "dotenvFile": ".env.local"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
