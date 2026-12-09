@@ -29,6 +29,7 @@ describe('postHogProviderConfig', () => {
         expect(() => config.client?.debug(false)).not.toThrow();
         expect(() => config.client?.capture('hymn_viewed', {})).not.toThrow();
         expect(config.client?.getFeatureFlag('discover-page')).toBeUndefined();
+        expect(config.client?.getFeatureFlagResult('discover-page')).toBeUndefined();
         expect(config.client?.getAllFeatureFlags()).toEqual([]);
 
         const unsubscribe = config.client?.onFeatureFlags(() => undefined);

@@ -15,7 +15,7 @@ PODS:
   - EXJSONUtils (58.0.1)
   - EXManifests (58.0.1):
     - ExpoModulesCore
-  - Expo (58.0.24):
+  - Expo (58.1.1):
     - ExpoModulesCore
     - ExpoModulesJSI
     - hermes-engine
@@ -42,13 +42,13 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - expo-dev-client (58.0.19):
+  - expo-dev-client (58.0.22):
     - EXManifests
     - expo-dev-launcher
     - expo-dev-menu
     - expo-dev-menu-interface
     - EXUpdatesInterface
-  - expo-dev-launcher (58.0.19):
+  - expo-dev-launcher (58.1.0):
     - EXManifests
     - expo-dev-menu
     - expo-dev-menu-interface
@@ -141,19 +141,21 @@ PODS:
     - ExpoModulesCore
   - ExpoBlur (58.0.6):
     - ExpoModulesCore
-  - ExpoCrypto (58.0.8):
+  - ExpoCrypto (58.0.9):
+    - ExpoModulesCore
+  - ExpoDevice (58.0.5):
     - ExpoModulesCore
   - ExpoDomWebView (58.0.2):
     - ExpoModulesCore
-  - ExpoFileSystem (58.0.13):
+  - ExpoFileSystem (58.0.16):
     - ExpoModulesCore
   - ExpoFont (58.0.12):
     - ExpoModulesCore
-  - ExpoGlassEffect (58.0.5):
+  - ExpoGlassEffect (58.0.6):
     - ExpoModulesCore
   - ExpoHaptics (58.0.8):
     - ExpoModulesCore
-  - ExpoImage (58.0.18):
+  - ExpoImage (58.0.19):
     - ExpoModulesCore
     - libavif/libdav1d
     - SDWebImage (~> 5.21.0)
@@ -174,7 +176,7 @@ PODS:
     - ExpoModulesCore
   - ExpoLogBox (58.0.15):
     - React-Core
-  - ExpoModulesCore (58.1.0):
+  - ExpoModulesCore (58.2.1):
     - ExpoModulesJSI
     - hermes-engine
     - RCTRequired
@@ -199,18 +201,18 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - ExpoModulesJSI (58.0.23):
+  - ExpoModulesJSI (58.0.24):
     - React-Core
     - ReactCommon
-  - ExpoModulesWorklets (58.1.0):
+  - ExpoModulesWorklets (58.2.1):
     - ExpoModulesCore
     - ExpoModulesJSI
-  - ExpoModulesWorkletsAdapter (58.1.0):
+  - ExpoModulesWorkletsAdapter (58.2.1):
     - ExpoModulesCore
     - ExpoModulesJSI
     - ExpoModulesWorklets
     - RNWorklets
-  - ExpoRouter (58.0.31):
+  - ExpoRouter (58.0.34):
     - ExpoModulesCore
     - RNScreens
   - ExpoScreenOrientation (58.0.4):
@@ -237,9 +239,9 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - ExpoSharing (58.0.23):
+  - ExpoSharing (58.0.24):
     - ExpoModulesCore
-  - ExpoSplashScreen (58.0.14):
+  - ExpoSplashScreen (58.0.15):
     - ExpoModulesCore
   - ExpoStatusBar (58.0.5):
     - ExpoModulesCore
@@ -247,14 +249,14 @@ PODS:
     - ExpoModulesCore
   - ExpoSystemUI (58.0.7):
     - ExpoModulesCore
-  - ExpoUI (58.0.28):
+  - ExpoUI (58.1.0):
     - ExpoModulesCore
     - ExpoModulesWorklets
     - React-RCTFabric
-  - ExpoWebBrowser (58.0.8):
+  - ExpoWebBrowser (58.1.0):
     - ExpoModulesCore
   - EXStructuredHeaders (58.0.1)
-  - EXUpdates (58.0.22):
+  - EXUpdates (58.0.23):
     - EASClient
     - EXManifests
     - ExpoModulesCore
@@ -346,6 +348,29 @@ PODS:
   - libwebp/sharpyuv (1.6.0)
   - libwebp/webp (1.6.0):
     - libwebp/sharpyuv
+  - posthog-react-native-plugin (3.0.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - RCT-Folly (2024.11.18.00):
     - RCT-Folly/Default (= 2024.11.18.00)
     - ReactNativeDependencies
@@ -1957,29 +1982,6 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - react-native-vector-icons-ionicons (13.1.1)
-  - react-native-webview (14.0.1):
-    - hermes-engine
-    - RCTRequired
-    - RCTTypeSafety
-    - React-bridging
-    - React-Core
-    - React-Core-prebuilt
-    - React-cxxstableapi
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-renderercss
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/core
-    - ReactNativeDependencies
-    - Yoga
   - React-NativeModulesApple (0.88.1):
     - hermes-engine
     - React-bridging
@@ -2395,29 +2397,6 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNCMaskedView (0.3.2):
-    - hermes-engine
-    - RCTRequired
-    - RCTTypeSafety
-    - React-bridging
-    - React-Core
-    - React-Core-prebuilt
-    - React-cxxstableapi
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-renderercss
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/core
-    - ReactNativeDependencies
-    - Yoga
   - RNDefaultPreference (1.4.4):
     - React-Core
   - RNGestureHandler (3.3.0):
@@ -2785,6 +2764,7 @@ DEPENDENCIES:
   - ExpoAudio (from `../node_modules/expo-audio/ios`)
   - ExpoBlur (from `../node_modules/expo-blur/ios`)
   - ExpoCrypto (from `../node_modules/expo-crypto/ios`)
+  - ExpoDevice (from `../node_modules/expo-device/ios`)
   - "ExpoDomWebView (from `../node_modules/@expo/dom-webview/ios`)"
   - ExpoFileSystem (from `../node_modules/expo-file-system/ios`)
   - ExpoFont (from `../node_modules/expo-font/ios`)
@@ -2826,6 +2806,7 @@ DEPENDENCIES:
   - libdav1d (from `./vendor/cocoapods/libdav1d.podspec.json`)
   - libvmaf (from `./vendor/cocoapods/libvmaf.podspec.json`)
   - libwebp (from `./vendor/cocoapods/libwebp.podspec.json`)
+  - "posthog-react-native-plugin (from `../node_modules/@posthog/react-native-plugin`)"
   - RCT-Folly (from `build/rndeps-facades/RCT-Folly`)
   - RCTDeprecation (from `build/rncore-facades/RCTDeprecation`)
   - RCTRequired (from `build/rncore-facades/RCTRequired`)
@@ -2877,7 +2858,6 @@ DEPENDENCIES:
   - "react-native-skia (from `../node_modules/@shopify/react-native-skia`)"
   - "react-native-slider (from `../node_modules/@react-native-community/slider`)"
   - "react-native-vector-icons-ionicons (from `../node_modules/@react-native-vector-icons/ionicons`)"
-  - react-native-webview (from `../node_modules/react-native-webview`)
   - React-NativeModulesApple (from `../node_modules/react-native/ReactCommon/react/nativemodule/core/platform/ios`)
   - React-networking (from `../node_modules/react-native/ReactCommon/react/networking`)
   - React-oscompat (from `../node_modules/react-native/ReactCommon/oscompat`)
@@ -2916,7 +2896,6 @@ DEPENDENCIES:
   - ReactCommon/turbomodule/core (from `../node_modules/react-native/ReactCommon`)
   - ReactNativeDependencies (from `../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
   - "RNCAsyncStorage (from `../node_modules/@react-native-async-storage/async-storage`)"
-  - "RNCMaskedView (from `../node_modules/@react-native-masked-view/masked-view`)"
   - RNDefaultPreference (from `../node_modules/react-native-default-preference`)
   - RNGestureHandler (from `../node_modules/react-native-gesture-handler`)
   - RNReanimated (from `../node_modules/react-native-reanimated`)
@@ -2977,6 +2956,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-blur/ios"
   ExpoCrypto:
     :path: "../node_modules/expo-crypto/ios"
+  ExpoDevice:
+    :path: "../node_modules/expo-device/ios"
   ExpoDomWebView:
     :path: "../node_modules/@expo/dom-webview/ios"
   ExpoFileSystem:
@@ -3060,6 +3041,8 @@ EXTERNAL SOURCES:
     :podspec: "./vendor/cocoapods/libvmaf.podspec.json"
   libwebp:
     :podspec: "./vendor/cocoapods/libwebp.podspec.json"
+  posthog-react-native-plugin:
+    :path: "../node_modules/@posthog/react-native-plugin"
   RCT-Folly:
     :path: build/rndeps-facades/RCT-Folly
   RCTDeprecation:
@@ -3160,8 +3143,6 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@react-native-community/slider"
   react-native-vector-icons-ionicons:
     :path: "../node_modules/@react-native-vector-icons/ionicons"
-  react-native-webview:
-    :path: "../node_modules/react-native-webview"
   React-NativeModulesApple:
     :path: "../node_modules/react-native/ReactCommon/react/nativemodule/core/platform/ios"
   React-networking:
@@ -3238,8 +3219,6 @@ EXTERNAL SOURCES:
     :podspec: "../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec"
   RNCAsyncStorage:
     :path: "../node_modules/@react-native-async-storage/async-storage"
-  RNCMaskedView:
-    :path: "../node_modules/@react-native-masked-view/masked-view"
   RNDefaultPreference:
     :path: "../node_modules/react-native-default-preference"
   RNGestureHandler:
@@ -3296,9 +3275,9 @@ SPEC CHECKSUMS:
   EXConstants: ceb37cba5719d97c5262d7618cd47280a0033646
   EXJSONUtils: d59bf6b18639752631a81818559b2675a46f99e2
   EXManifests: 4c2c92154197231d68ac1229056a089175f590e3
-  Expo: fbfe295bdfefc65799621e598c46f6b95d858eaa
-  expo-dev-client: 42087d17b46d24e855ff01216acca677d6258cba
-  expo-dev-launcher: 795ab577677bda3c45318cd96a08ccb984e42772
+  Expo: 2dc921188430e740600ae66ce1595f4d5027f174
+  expo-dev-client: 47757067cf92448eb5fcda982638f0ee11d9b506
+  expo-dev-launcher: 466d5d527dd8e312d576f19c4a50ab8c689a87a6
   expo-dev-menu: a01b5d79916d0150471327c0c75014be53f1120c
   expo-dev-menu-interface: a0ae020737b9f6de39689628181ffd572881cca9
   ExpoAppleAuthentication: e71e03d51cec86a702d9d79912885504e60c3d3c
@@ -3306,13 +3285,14 @@ SPEC CHECKSUMS:
   ExpoAsset: 8b26eba004d9fad6bf15eff338af18143fecda94
   ExpoAudio: 6917d81a9bfd7bcea44ce420dd56f71bd32a4d78
   ExpoBlur: 2e537f983b0e99ff2eb4d2f83e832547b5c6424f
-  ExpoCrypto: 0cf51281e16c8955d817e413b4bc3766fc5fff67
+  ExpoCrypto: 9e8d0a8bcaa34e3ed816394f60492c85b306f540
+  ExpoDevice: e66f7502d02e0bcab94ccb60385196772b27b283
   ExpoDomWebView: 0d5f78af2d77c988ed5032ec33c0729d3f27936d
-  ExpoFileSystem: 28decdbda0c47127888bd16a7ecd53aee27e9af9
+  ExpoFileSystem: 8ec5fab9286a1ff28050c489592ac44435382f27
   ExpoFont: 5471ff1ce8e24deb7bb1061a535e6661688e2dbd
-  ExpoGlassEffect: 7c0e3917cb58499620eeaa779c17610c3860614a
+  ExpoGlassEffect: 735fc8baba4992741978a9125ce31ae50b8f7e12
   ExpoHaptics: d332de1aa87ae6c3d63b1e5cc55a66797a830aef
-  ExpoImage: 35fa1bbd7785dd56c27dd09512b77edd52714137
+  ExpoImage: 6852232d63d553715371678de7244c0ad950e008
   ExpoImagePicker: c2d88de532d2643e34647bc93a0f10da350f2e4f
   ExpoKeepAwake: e1a0e96d021c062c2f454c9d5b2a7c7bf8459279
   ExpoLinearGradient: 0efdeb91767bac2d825f7965144a2e914d99f46b
@@ -3320,21 +3300,21 @@ SPEC CHECKSUMS:
   ExpoLocalAuthentication: 780fbaeef0a58885cc57e4f5e8f8432995a193ec
   ExpoLocalization: 25bee9b142408614524db891335bceea271a9418
   ExpoLogBox: b8b45166261495bfea7743267194b543104f49a7
-  ExpoModulesCore: 81b0e027f6a4f95b0b59746439c9d8b8456da200
-  ExpoModulesJSI: 731946f68e4c4b7c2cbdc91e78a9d3736a62e1c0
-  ExpoModulesWorklets: 4a499e1dfacc0472dd1491f4bf7b6ed093c66dc9
-  ExpoModulesWorkletsAdapter: 581c2ad7ae470267eb48d74523643a7605d85ecb
-  ExpoRouter: 44db0d53734da6411669162d9e2efe44d3c03415
+  ExpoModulesCore: c7c80aa2e281236b3025f019f717d830b82f6672
+  ExpoModulesJSI: d0d31882f40bee81c09546fe1760602b2a058069
+  ExpoModulesWorklets: 4d77d1108468466046d2f62ac4e23022e5dcb4e3
+  ExpoModulesWorkletsAdapter: 4c5c41f252431ed2a70ef65332a362ea9d60c0a9
+  ExpoRouter: 27c54aa781c70bb817ed1fa9eeb1d8470b8c1c10
   ExpoScreenOrientation: c3e7c4e0e182fbfc7282df6c7693e37835105cb0
-  ExpoSharing: 81ffef13e4c07d5a53370e1ab80bbac81620b39d
-  ExpoSplashScreen: 7f0bb54c1197425ac10c8219bdc0b3a89b58085f
+  ExpoSharing: 71322b21192c3b9e8683672bd8fd0b3e1f057809
+  ExpoSplashScreen: 6bcfdb3bc2915f9950101712e1c999dfb530451e
   ExpoStatusBar: a712d0eb1f57dd6eec1585e34e426fe32ea6056d
   ExpoSymbols: 4a4cc0fdb4a630ffeb31a67d33620d9e32c2aba6
   ExpoSystemUI: e6dd3e396d64cbeeffb7a702ba9fce1d4eb763ea
-  ExpoUI: cbaaf28cc479df12fe78cfc42c59f9acefffb605
-  ExpoWebBrowser: ab84bf666b2140c60517c12473db38953962c4d7
+  ExpoUI: 49c1739432bebd69e533f2d56525776830b23a4a
+  ExpoWebBrowser: 09a78745bd66e2c901b12f009cc9c0af8fb292cc
   EXStructuredHeaders: d38b81fb2ff838c15bf28135deb247e76293d2b9
-  EXUpdates: fdfec40b798a8e34dd2cc44815618cc0cd271513
+  EXUpdates: cdd25888d16f9d671b23f8539d8b2f45aa682087
   EXUpdatesInterface: c917c2087e6a9c0bf4d701fc073f2279efc79fd9
   fast_float: 908e5ee35999f3d91af4b962ac951acac591866c
   FBLazyVector: 67f73ac20aa6866d00d4319696528211c75a37f8
@@ -3348,6 +3328,7 @@ SPEC CHECKSUMS:
   libdav1d: 23581a4d8ec811ff171ed5e2e05cd27bad64c39f
   libvmaf: 27f523f1e63c694d14d534cd0fddd2fab0ae8711
   libwebp: af5937a13536ef73f3784d69cc342b98961acf33
+  posthog-react-native-plugin: 24abd86bd5dcb6393e4037435138e700b65fc9fc
   RCT-Folly: d173e541eeb78cad5c81011c1bbf62d5b86b9778
   RCTDeprecation: b4eda76fedc7aca9f3a1f30b82c9d9e06a433602
   RCTRequired: 805a643b94e980f1ea1f9749908893cb2cf57cec
@@ -3398,7 +3379,6 @@ SPEC CHECKSUMS:
   react-native-skia: 91a8d4869ddc9e048087ea04c19e2c07612baf27
   react-native-slider: 826b247a0c88b3a289ec0ffc64e6673e70d0ca65
   react-native-vector-icons-ionicons: c416c2cdf94f4cd9957ec77fde502e3410e40d14
-  react-native-webview: c1eb57403c0a615393401eef759c483a469997e8
   React-NativeModulesApple: 928f694d81d073721cbad4edab22cf0319a02607
   React-networking: f052224066cdfbe8b79aa493d6186307e344a7e9
   React-oscompat: 8e61df6f0df6b1b1116e130707328973c84fefb3
@@ -3437,7 +3417,6 @@ SPEC CHECKSUMS:
   ReactCommon: b815fa26d04751d8b1a076de6888634fb34fb44e
   ReactNativeDependencies: a5164c3ebbe90d992022b5d9cbabbf770a6d7d05
   RNCAsyncStorage: e269cf1a1431667a73c7dab09dfaea020380a749
-  RNCMaskedView: 09491c3529b32ef5c150a8b2623491394b96a232
   RNDefaultPreference: 08bdb06cfa9188d5da97d4642dac745218d7fb31
   RNGestureHandler: b435743b662a28149de03251a94cb8c8d7341fde
   RNReanimated: 02d6b0d54a0d4e9e02659f19be971935a371d12d
@@ -3454,6 +3433,6 @@ SPEC CHECKSUMS:
   SSZipArchive: c69881e8ac5521f0e622291387add5f60f30f3c4
   Yoga: 58b502c52b14ad3c4468805d461fc37d275c2a42
 
-PODFILE CHECKSUM: ece657e7443514a9a81a51a7d738cc4f033379ad
+PODFILE CHECKSUM: 60ca0c94737552aa5db18013647b7aa11542c46b
 
 COCOAPODS: 1.16.2

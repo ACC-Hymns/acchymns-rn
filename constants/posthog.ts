@@ -23,6 +23,9 @@ const disabledPostHogClient = {
     getFeatureFlag() {
         return undefined;
     },
+    getFeatureFlagResult() {
+        return undefined;
+    },
     getAllFeatureFlags() {
         return [];
     },
@@ -33,8 +36,7 @@ const disabledPostHogClient = {
 
 let missingKeyLogged = false;
 
-function readPublicEnv(name: string): string | undefined {
-    const value = process.env[name];
+function presentEnv(value: string | undefined): string | undefined {
     if (typeof value === 'string' && value.length > 0) {
         return value;
     }
@@ -42,9 +44,12 @@ function readPublicEnv(name: string): string | undefined {
 }
 
 export function readPostHogApiKey(): string | undefined {
+    // Static `process.env.EXPO_PUBLIC_*` access is required. Expo inlines those
+    // at bundle time and leaves `process.env[name]` undefined in the app.
     // The app has always used EXPO_PUBLIC_POSTHOG_KEY. `eas integrations:posthog:connect`
     // writes the same project key as EXPO_PUBLIC_POSTHOG_API_KEY.
-    const key = readPublicEnv('EXPO_PUBLIC_POSTHOG_KEY') ?? readPublicEnv('EXPO_PUBLIC_POSTHOG_API_KEY');
+    const key = presentEnv(process.env.EXPO_PUBLIC_POSTHOG_KEY)
+        ?? presentEnv(process.env.EXPO_PUBLIC_POSTHOG_API_KEY);
     if (key) {
         return key;
     }
