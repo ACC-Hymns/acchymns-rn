@@ -27,8 +27,8 @@ import 'react-native-get-random-values';
 import { Buffer } from 'buffer';
 import { decode, encode } from 'base-64';
 import { BottomSheetModalProvider } from '@expo/ui/community/bottom-sheet';
-import TrackPlayer, { BackgroundEvent, Event } from '@rntp/player';
-import { ensurePlaybackAudio, pausePianoPlayback, registerTrackPlayerMediaSessionRefresh, seekPianoBy, seekPianoPlayback, startPianoPlayback } from '@/constants/trackPlayer';
+import TrackPlayer, { BackgroundEvent } from '@rntp/player';
+import { ensurePlaybackAudio, handlePianoRemoteCommand, registerTrackPlayerMediaSessionRefresh } from '@/constants/trackPlayer';
 import { usePreferences, PreferencesContext } from '@/hooks/usePreferences';
 
 
@@ -90,13 +90,7 @@ function RootLayoutContent() {
         const setup = async () => {
             try {
                 TrackPlayer.registerBackgroundEventHandler(() => async (event: BackgroundEvent) => {
-                    switch (event.type) {
-                        case Event.RemotePlay: await startPianoPlayback('remote'); break;
-                        case Event.RemotePause: pausePianoPlayback('remote'); break;
-                        case Event.RemoteSeek: await seekPianoPlayback(event.position); break;
-                        case Event.RemoteSkipBackward: await seekPianoBy(-10); break;
-                        case Event.RemoteSkipForward: await seekPianoBy(10); break;
-                    }
+                    await handlePianoRemoteCommand(event);
                 });
 
                 await ensurePlaybackAudio();

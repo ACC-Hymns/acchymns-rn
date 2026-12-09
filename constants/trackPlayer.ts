@@ -10,6 +10,7 @@ import TrackPlayer, {
     Event,
     PlaybackState,
     PlayerCommand,
+    type BackgroundEvent,
     type MediaItem,
     type RemoteControlConfig,
 } from '@rntp/player';
@@ -113,7 +114,20 @@ let pianoMediaId: string | null = null;
 let pianoMetadata: { title?: string; artist?: string; artworkUrl?: string } | null = null;
 let requestedTrack: MediaItem | null = null;
 let lastPianoStatusKey = '';
+/**
+ * True while expo-audio is the iOS Now Playing target. Its command-center
+ * handlers already pause, resume, and seek that player. TrackPlayer stays
+ * registered too, but it must not start its own player on those buttons.
+ */
+let pianoLockScreenActive = false;
 const pianoStatusListeners = new Set<(status: AudioStatus) => void>();
+
+const PIANO_LOCK_SCREEN_OPTIONS = {
+    showSeekForward: true,
+    showSeekBackward: true,
+    seekForwardIntervalSeconds: 10,
+    seekBackwardIntervalSeconds: 10,
+} as const;
 
 function mediaUrlString(url: MediaItem['url'] | undefined): string | null {
     const described = describeMediaUrl(url);
@@ -222,7 +236,7 @@ function bindPianoSource(track: MediaItem): void {
         if (pianoPlayer.playing) {
             pianoPlayer.pause();
         }
-        pianoPlayer.setActiveForLockScreen(false);
+        setPianoLockScreenActive(false);
         pianoPlayer.replace({ uri: url });
         lastPianoStatusKey = '';
     }
@@ -289,25 +303,87 @@ function attachPlaybackEventLogs(): void {
     });
 }
 
-/** Remote / notification media controls for single-track piano playback. */
-export const TRACK_PLAYER_COMMANDS: RemoteControlConfig = {
-    capabilities: [
-        PlayerCommand.PlayPause,
-        PlayerCommand.Seek,
-        PlayerCommand.SkipForward,
-        PlayerCommand.SkipBackward,
-    ],
-    handling: 'native',
-    forwardInterval: 10,
-    backwardInterval: 10,
-};
+/**
+ * Remote / notification controls for single-track piano playback.
+ *
+ * On iOS the audible player is expo-audio, which also installs
+ * MPRemoteCommandCenter targets in setActiveForLockScreen. Native handling
+ * runs TrackPlayer's own play() as well, so resume starts a second copy at
+ * 0:00 on top of the hymn that was paused. JS handling leaves that player
+ * stopped and reports the button to handlePianoRemoteCommand.
+ */
+export function trackPlayerCommands(): RemoteControlConfig {
+    return {
+        capabilities: [
+            PlayerCommand.PlayPause,
+            PlayerCommand.Seek,
+            PlayerCommand.SkipForward,
+            PlayerCommand.SkipBackward,
+        ],
+        handling: Platform.OS === 'ios' ? 'js' : 'native',
+        forwardInterval: 10,
+        backwardInterval: 10,
+    };
+}
+
+function setPianoLockScreenActive(active: boolean): void {
+    const player = pianoPlayer;
+    if (!player) {
+        pianoLockScreenActive = false;
+        return;
+    }
+    if (!active) {
+        player.setActiveForLockScreen(false);
+        pianoLockScreenActive = false;
+        return;
+    }
+    player.setActiveForLockScreen(true, pianoMetadata ?? undefined, PIANO_LOCK_SCREEN_OPTIONS);
+    pianoLockScreenActive = true;
+}
 
 export function configureTrackPlayerCommands(): void {
     try {
-        TrackPlayer.setCommands(TRACK_PLAYER_COMMANDS);
+        TrackPlayer.setCommands(trackPlayerCommands());
     } catch (error) {
         logPlayback('commands: failed', describePlaybackError(error));
         throw error;
+    }
+    // setCommands removes every shared command-center target, including
+    // expo-audio's. Put the hymn back in charge of the lock screen.
+    if (Platform.OS === 'ios' && pianoLockScreenActive) {
+        setPianoLockScreenActive(true);
+    }
+}
+
+/**
+ * iOS remote buttons are already applied by expo-audio when the lock screen
+ * is active. TrackPlayer still emits them, and it reports play for a pause
+ * because its own player never started. Running them again would undo the
+ * pause or skip twice.
+ */
+export async function handlePianoRemoteCommand(event: BackgroundEvent): Promise<void> {
+    if (Platform.OS === 'ios' && pianoLockScreenActive) {
+        logPlayback('remote: lock screen owns command', { type: event.type, ...pianoSnapshot() });
+        return;
+    }
+    switch (event.type) {
+        case Event.RemotePlay:
+            await startPianoPlayback('remote');
+            break;
+        case Event.RemotePause:
+            pausePianoPlayback('remote');
+            break;
+        case Event.RemoteSeek:
+            await seekPianoPlayback(event.position);
+            break;
+        case Event.RemoteSkipBackward:
+            await seekPianoBy(-(event.interval || 10));
+            break;
+        case Event.RemoteSkipForward:
+            await seekPianoBy(event.interval || 10);
+            break;
+        default:
+            break;
     }
 }
 
@@ -487,12 +563,7 @@ export async function startPianoPlayback(source: string): Promise<void> {
         logPlayback('play: seek to start', { source, ...pianoSnapshot() });
         await player.seekTo(0);
     }
-    player.setActiveForLockScreen(true, pianoMetadata ?? undefined, {
-        showSeekForward: true,
-        showSeekBackward: true,
-        seekForwardIntervalSeconds: 10,
-        seekBackwardIntervalSeconds: 10,
-    });
+    setPianoLockScreenActive(true);
     logPlayback('play: calling expo play()', { source, ...pianoSnapshot() });
     player.play();
     logPlayback('play: expo play() returned', { source, ...pianoSnapshot() });
@@ -524,7 +595,8 @@ export async function togglePianoPlayback(source: string): Promise<void> {
  *
  * Do not refresh on playback-state changes. setCommands removes and reinstalls
  * the system play target, and doing that while the player is leaving "ready"
- * for "buffering" pauses it before audio starts.
+ * for "buffering" pauses it before audio starts. On iOS, configure also
+ * puts expo-audio back on the command center after that reset.
  */
 export function registerTrackPlayerMediaSessionRefresh(): () => void {
     const refresh = (reason: string) => {
