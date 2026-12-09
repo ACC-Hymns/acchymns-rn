@@ -23,8 +23,8 @@ const disabledPostHogClient = {
     getFeatureFlag() {
         return undefined;
     },
-    getFeatureFlags() {
-        return {};
+    getAllFeatureFlags() {
+        return [];
     },
     onFeatureFlags() {
         return () => {};

@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { useFeatureFlag } from 'posthog-react-native';
+import { useFeatureFlagVariantKey } from 'posthog-react-native';
 
 import { isDeveloperSettingsEnabled } from '@/constants/build';
 import { PreferencesContext } from '@/hooks/usePreferences';
@@ -26,7 +26,7 @@ export function isFeatureFlagEnabled(value: boolean | string | undefined): boole
 
 export function useAppFeatureFlag(flagKey: string): boolean | string | undefined {
     const preferences = useContext(PreferencesContext);
-    const remoteValue = useFeatureFlag(flagKey);
+    const remoteValue = useFeatureFlagVariantKey(flagKey);
 
     if (isDeveloperSettingsEnabled(preferences?.developerMode)) {
         const override = preferences?.featureFlagOverrides?.[flagKey];

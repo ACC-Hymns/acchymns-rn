@@ -9,7 +9,7 @@ jest.mock('posthog-react-native', () => {
     const posthog = {
         identify: jest.fn(),
         reset: jest.fn(),
-        getFeatureFlags: jest.fn(() => null),
+        getAllFeatureFlags: jest.fn(() => undefined),
         onFeatureFlags: jest.fn((callback: () => void) => {
             posthog.flagsCallback = callback;
             return jest.fn();
@@ -18,7 +18,7 @@ jest.mock('posthog-react-native', () => {
     };
     return {
         usePostHog: () => posthog,
-        useFeatureFlag: jest.fn(),
+        useFeatureFlagVariantKey: jest.fn(),
         __posthog: posthog,
     };
 });
@@ -30,7 +30,7 @@ import * as posthogModule from 'posthog-react-native';
 const posthog = (posthogModule as any).__posthog as {
     identify: jest.Mock;
     reset: jest.Mock;
-    getFeatureFlags: jest.Mock;
+    getAllFeatureFlags: jest.Mock;
     onFeatureFlags: jest.Mock;
     flagsCallback?: () => void;
 };
@@ -40,8 +40,8 @@ describe('PostHogIdentity', () => {
         jest.useFakeTimers();
         posthog.identify.mockClear();
         posthog.reset.mockClear();
-        posthog.getFeatureFlags.mockReset();
-        posthog.getFeatureFlags.mockReturnValue(null);
+        posthog.getAllFeatureFlags.mockReset();
+        posthog.getAllFeatureFlags.mockReturnValue(undefined);
         posthog.onFeatureFlags.mockClear();
         posthog.flagsCallback = undefined;
     });
@@ -52,7 +52,7 @@ describe('PostHogIdentity', () => {
     });
 
     it('identifies the current user and the next user id', async () => {
-        posthog.getFeatureFlags.mockReturnValue({ ready: true });
+        posthog.getAllFeatureFlags.mockReturnValue([{ key: 'ready', enabled: true, variant: true, payload: null }]);
         const onFeatureFlagsReady = jest.fn();
         const view = await render(
             <PostHogIdentity stableUserId="user-a" onFeatureFlagsReady={onFeatureFlagsReady} />,

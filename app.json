@@ -100,34 +100,10 @@
           "fonts": [
             "./assets/fonts/latoregular.ttf",
             "./assets/fonts/latoblack.ttf",
-            "./assets/fonts/latobold.ttf",
-            "./assets/fonts/latoregular.ttf",
-            "./assets/fonts/latoblack.ttf",
             "./assets/fonts/latobold.ttf"
           ],
           "android": {
             "fonts": [
-              {
-                "fontFamily": "Lato",
-                "fontDefinitions": [
-                  {
-                    "path": "./assets/fonts/latoregular.ttf",
-                    "weight": 400
-                  },
-                  {
-                    "path": "./assets/fonts/latoblack.ttf",
-                    "weight": 900
-                  },
-                  {
-                    "path": "./assets/fonts/latobold.ttf",
-                    "weight": 700
-                  },
-                  {
-                    "path": "./assets/fonts/latobold.ttf",
-                    "weight": 500
-                  }
-                ]
-              },
               {
                 "fontFamily": "Lato",
                 "fontDefinitions": [

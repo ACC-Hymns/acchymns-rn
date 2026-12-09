@@ -16,15 +16,15 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('@/scripts/broadcast', () => ({
     validate_token: jest.fn(async () => ({ status: 200 })),
 }));
-import { useFeatureFlag } from 'posthog-react-native';
+import { useFeatureFlagVariantKey } from 'posthog-react-native';
 import { isFeatureFlagEnabled, useAppFeatureFlag } from '@/hooks/useAppFeatureFlag';
 import { PreferencesContext } from '@/hooks/usePreferences';
 
 jest.mock('posthog-react-native', () => ({
-    useFeatureFlag: jest.fn(),
+    useFeatureFlagVariantKey: jest.fn(),
 }));
 
-const mockedUseFeatureFlag = jest.mocked(useFeatureFlag);
+const mockedUseFeatureFlag = jest.mocked(useFeatureFlagVariantKey);
 
 function withPreferences(value: {
     developerMode: boolean | null;

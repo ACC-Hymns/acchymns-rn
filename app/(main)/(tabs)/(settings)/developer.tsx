@@ -10,7 +10,7 @@ import { useI18n } from '@/hooks/useI18n';
 import { useRouterPushOnce } from '@/hooks/useRouterPushOnce';
 import { formatHymnalReleaseTagPreference } from '@/scripts/hymnalUpdates';
 import { router, useNavigation } from 'expo-router';
-import { useFeatureFlag } from 'posthog-react-native';
+import { useFeatureFlagVariantKey } from 'posthog-react-native';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import React, { useContext, useEffect, useLayoutEffect } from 'react';
 import {
@@ -39,7 +39,7 @@ function FeatureFlagRow({
     onSelect: (mode: OverrideMode) => void;
 }) {
     const i18n = useI18n();
-    const remoteValue = useFeatureFlag(flagKey);
+    const remoteValue = useFeatureFlagVariantKey(flagKey);
     const effectiveValue = useAppFeatureFlag(flagKey);
     const selectedMode: OverrideMode =
         override === undefined ? 'default' : override ? 'on' : 'off';

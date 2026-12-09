@@ -34,7 +34,7 @@ export function PostHogIdentity({ stableUserId, onFeatureFlagsReady }: PostHogId
             onFeatureFlagsReady();
         };
 
-        if (posthog.getFeatureFlags()) {
+        if (posthog.getAllFeatureFlags()) {
             notifyReady();
             return;
         }

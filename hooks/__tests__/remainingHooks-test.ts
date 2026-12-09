@@ -3,7 +3,7 @@ import { Share } from 'react-native';
 import { QueryClient, QueryClientProvider, notifyManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFeatureFlag } from 'posthog-react-native';
+import { useFeatureFlagVariantKey } from 'posthog-react-native';
 import { useGlobalSearchParams, useNavigation, usePathname } from 'expo-router';
 import { getLocales } from 'expo-localization';
 import { HymnalContext, HymnalContextType } from '@/constants/context';
@@ -96,7 +96,7 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('posthog-react-native', () => ({
-    useFeatureFlag: jest.fn(() => true),
+    useFeatureFlagVariantKey: jest.fn(() => true),
 }));
 
 jest.mock('@/hooks/useTabBarMediaTrack', () => ({
@@ -197,8 +197,8 @@ beforeEach(() => {
     jest.mocked(isEcampBannerDismissedForDisplay).mockReset();
     jest.mocked(isEcampBannerDismissedForDisplay).mockReturnValue(false);
     jest.mocked(syncEcampBannerDismissForSongKey).mockClear();
-    jest.mocked(useFeatureFlag).mockReset();
-    jest.mocked(useFeatureFlag).mockReturnValue(true);
+    jest.mocked(useFeatureFlagVariantKey).mockReset();
+    jest.mocked(useFeatureFlagVariantKey).mockReturnValue(true);
     jest.mocked(isIOS26DesignEnabled).mockReset();
     jest.mocked(isIOS26DesignEnabled).mockReturnValue(true);
     jest.mocked(useTabBarMediaTrack).mockReset();
@@ -436,25 +436,25 @@ describe('useTabBarMediaAccessoryVisible', () => {
         const rendered = await renderHook(() => useTabBarMediaAccessoryVisible());
 
         expect(rendered.result.current).toBe(true);
-        expect(useFeatureFlag).toHaveBeenCalledWith('bottom-accessory');
+        expect(useFeatureFlagVariantKey).toHaveBeenCalledWith('bottom-accessory');
         expect(useTabBarMediaTrack).toHaveBeenCalledWith(true);
     });
 
     it('hides the accessory when any required condition is off', async () => {
-        jest.mocked(useFeatureFlag).mockReturnValue(false);
+        jest.mocked(useFeatureFlagVariantKey).mockReturnValue(false);
         const flagOff = await renderHook(() => useTabBarMediaAccessoryVisible());
         expect(flagOff.result.current).toBe(false);
         expect(useTabBarMediaTrack).toHaveBeenCalledWith(false);
 
-        jest.mocked(useFeatureFlag).mockReturnValue('false');
+        jest.mocked(useFeatureFlagVariantKey).mockReturnValue('false');
         const stringOff = await renderHook(() => useTabBarMediaAccessoryVisible());
         expect(stringOff.result.current).toBe(false);
 
-        jest.mocked(useFeatureFlag).mockReturnValue(undefined);
+        jest.mocked(useFeatureFlagVariantKey).mockReturnValue(undefined);
         const missing = await renderHook(() => useTabBarMediaAccessoryVisible());
         expect(missing.result.current).toBe(false);
 
-        jest.mocked(useFeatureFlag).mockReturnValue(true);
+        jest.mocked(useFeatureFlagVariantKey).mockReturnValue(true);
         jest.mocked(isIOS26DesignEnabled).mockReturnValue(false);
         const oldDesign = await renderHook(() => useTabBarMediaAccessoryVisible());
         expect(oldDesign.result.current).toBe(false);
