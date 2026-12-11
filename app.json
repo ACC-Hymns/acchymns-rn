@@ -2,8 +2,8 @@
   "expo": {
     "name": "Hymnal",
     "slug": "acchymns",
-    "version": "5.0.1",
-    "runtimeVersion": "5.0.1",
+    "version": "5.0.2",
+    "runtimeVersion": "5.0.2",
     "orientation": "portrait",
     "icon": "./assets/icons/ios-light.png",
     "scheme": "acchymns",

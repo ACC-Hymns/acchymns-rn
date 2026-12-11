@@ -2399,7 +2399,7 @@ PODS:
     - Yoga
   - RNDefaultPreference (1.4.4):
     - React-Core
-  - RNGestureHandler (3.3.0):
+  - RNGestureHandler (3.5.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3418,7 +3418,7 @@ SPEC CHECKSUMS:
   ReactNativeDependencies: a5164c3ebbe90d992022b5d9cbabbf770a6d7d05
   RNCAsyncStorage: e269cf1a1431667a73c7dab09dfaea020380a749
   RNDefaultPreference: 08bdb06cfa9188d5da97d4642dac745218d7fb31
-  RNGestureHandler: b435743b662a28149de03251a94cb8c8d7341fde
+  RNGestureHandler: 0c1a428cb529c47c12130a41aa10eb494a0dd348
   RNReanimated: 02d6b0d54a0d4e9e02659f19be971935a371d12d
   RNScreens: b5d8602e12911b3b3f5ce86401e70580b2148d99
   RNSVG: ff258e92ebf710458755537fb151a47973dfbad9

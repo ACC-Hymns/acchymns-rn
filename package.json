@@ -26,6 +26,11 @@
         ]
       }
     },
+    "install": {
+      "exclude": [
+        "react-native-gesture-handler"
+      ]
+    },
     "doctor": {
       "reactNativeDirectoryCheck": {
         "exclude": [
@@ -114,7 +119,7 @@
     "react-native": "0.88.1",
     "react-native-default-preference": "^1.4.4",
     "react-native-draggable-flatlist": "^4.0.3",
-    "react-native-gesture-handler": "~3.3.0",
+    "react-native-gesture-handler": "~3.5.1",
     "react-native-get-random-values": "~1.11.0",
     "react-native-ios-context-menu": "^3.2.1",
     "react-native-ios-utilities": "^5.2.0",
