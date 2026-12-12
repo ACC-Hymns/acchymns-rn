@@ -4,13 +4,12 @@ import { HymnalContext } from '@/constants/context';
 import { APP_FEATURE_FLAGS } from '@/constants/featureFlags';
 import { isDeveloperSettingsEnabled } from '@/constants/build';
 import { isIOS26DesignDisabled } from '@/constants/iosDesign';
-import { useAppFeatureFlag, isFeatureFlagEnabled } from '@/hooks/useAppFeatureFlag';
+import { useAppFeatureFlag, useRemoteFeatureFlag, isFeatureFlagEnabled } from '@/hooks/useAppFeatureFlag';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useI18n } from '@/hooks/useI18n';
 import { useRouterPushOnce } from '@/hooks/useRouterPushOnce';
 import { formatHymnalReleaseTagPreference } from '@/scripts/hymnalUpdates';
 import { router, useNavigation } from 'expo-router';
-import { useFeatureFlag } from 'posthog-react-native';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import React, { useContext, useEffect, useLayoutEffect } from 'react';
 import {
@@ -39,7 +38,7 @@ function FeatureFlagRow({
     onSelect: (mode: OverrideMode) => void;
 }) {
     const i18n = useI18n();
-    const remoteValue = useFeatureFlag(flagKey);
+    const remoteValue = useRemoteFeatureFlag(flagKey);
     const effectiveValue = useAppFeatureFlag(flagKey);
     const selectedMode: OverrideMode =
         override === undefined ? 'default' : override ? 'on' : 'off';

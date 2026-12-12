@@ -34,7 +34,14 @@ export function PostHogIdentity({ stableUserId, onFeatureFlagsReady }: PostHogId
             onFeatureFlagsReady();
         };
 
-        if (posthog.getFeatureFlags()) {
+        const flagClient = posthog as typeof posthog & {
+            getFeatureFlags?: () => unknown;
+            getAllFeatureFlags?: () => unknown;
+        };
+        const loadedFlags = typeof flagClient.getFeatureFlags === 'function'
+            ? flagClient.getFeatureFlags()
+            : flagClient.getAllFeatureFlags?.();
+        if (loadedFlags) {
             notifyReady();
             return;
         }
