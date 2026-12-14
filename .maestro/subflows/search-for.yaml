@@ -1,0 +1,19 @@
+appId: com.ChristopherW.acchmns
+---
+# Opens the Search tab, replaces the query with ${QUERY}, and submits it so the
+# keyboard goes away and the tab bar is reachable again.
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "search-input"
+- runFlow:
+    when:
+      visible:
+        id: "search-clear-button"
+    commands:
+      - tapOn:
+          id: "search-clear-button"
+      - tapOn:
+          id: "search-input"
+- inputText: ${QUERY}
+- pressKey: Enter

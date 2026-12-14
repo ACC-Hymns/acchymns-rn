@@ -1,0 +1,40 @@
+appId: com.ChristopherW.acchmns
+---
+# Opens Broadcast and, if the PIN pad is showing, enters the test PIN 1600.
+# Stops on the options screen. Never sends a song, clears a sign, or changes brightness.
+# Tapping the Settings tab restores whatever broadcast screen was left open, so back
+# out of the song-number screen before looking for the settings row.
+- tapOn:
+    id: "tab-settings"
+- repeat:
+    times: 3
+    while:
+      visible:
+        id: "broadcast-song-number-input"
+    commands:
+      - tapOn:
+          id: "BackButton"
+- runFlow:
+    when:
+      visible:
+        id: "settings-broadcast-row"
+    commands:
+      - tapOn:
+          id: "settings-broadcast-row"
+- runFlow:
+    when:
+      visible:
+        id: "pin-dots"
+    commands:
+      - tapOn:
+          id: "pin-key-1"
+      - tapOn:
+          id: "pin-key-6"
+      - tapOn:
+          id: "pin-key-0"
+      - tapOn:
+          id: "pin-key-0"
+- extendedWaitUntil:
+    visible:
+      id: "broadcast-options-set-song-number"
+    timeout: 25000

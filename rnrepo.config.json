@@ -5,14 +5,19 @@
       "react-native-reanimated",
       "react-native-screens",
       "@react-native-vector-icons/ionicons",
-      "react-native-vector-icons"
+      "react-native-vector-icons",
+      "@kishannareshpal/expo-pdf"
     ],
     "ios": [
       "react-native-worklets",
       "react-native-reanimated",
       "react-native-screens",
       "@react-native-vector-icons/ionicons",
-      "react-native-vector-icons"
+      "react-native-vector-icons",
+      "@kishannareshpal/expo-pdf",
+      "@react-native-menu/menu",
+      "react-native-ios-context-menu",
+      "react-native-ios-utilities"
     ]
   }
 }

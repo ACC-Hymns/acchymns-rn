@@ -1,0 +1,31 @@
+appId: com.ChristopherW.acchmns
+name: D5 Swipe away while the piano loads
+tags:
+  - automatable
+  - plan
+  - song
+  - bug
+---
+# test_plan D5. Start the piano on GH 1 and swipe to the next song straight away. The
+# visible song changes to 2. Whether the audio follows is a listening check (manual),
+# but the on-screen part is asserted: the screen is song 2 and the sheet still renders.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- runFlow: ../subflows/open-music-sheet.yaml
+- tapOn: "Piano"
+- tapOn:
+    id: "music-sheet-piano-play-button"
+- runFlow: ../subflows/close-music-sheet.yaml
+- swipe:
+    direction: LEFT
+    duration: 150
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-2"
+    timeout: 15000
+- assertVisible:
+    id: "sheet-music-swipe-frame"

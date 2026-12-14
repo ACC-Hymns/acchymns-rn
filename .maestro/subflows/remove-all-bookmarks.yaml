@@ -1,0 +1,20 @@
+appId: com.ChristopherW.acchmns
+---
+# Leaves the Bookmarks tab empty so bookmark flows start clean and leave no residue.
+# Each pass removes the top bookmark through its long-press menu and confirms.
+- tapOn:
+    id: "tab-bookmarks"
+- repeat:
+    times: 6
+    while:
+      visible:
+        id: "bookmark-row-.*"
+    commands:
+      - longPressOn:
+          id: "bookmark-row-.*"
+      - tapOn: "Remove Bookmark"
+      # The alert title also contains "Remove", so match the button exactly.
+      - tapOn:
+          text: "^Remove$"
+      - waitForAnimationToEnd:
+          timeout: 1500

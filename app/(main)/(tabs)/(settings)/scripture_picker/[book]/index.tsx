@@ -53,6 +53,8 @@ export default function ScripturePickerChaptersScreen() {
                 keyExtractor={(item) => item.toString()}
                 renderItem={({ item: chapter }) => (
                     <TouchableOpacity
+                        accessibilityRole="button"
+                        testID={`scripture-chapter-${chapter}`}
                         style={[styles.tile, chapterTileStyle]}
                         onPress={() => {
                             push({

@@ -1,0 +1,42 @@
+appId: com.ChristopherW.acchmns
+name: Broadcast wrong PIN
+tags:
+  - automatable
+  - bug
+---
+# login() has no catch. A wrong PIN should shake and clear. If the dots stay
+# filled, the next PIN is ignored. This enters 0000, waits, then enters 1600
+# without using backspace. Log Out means the stuck-dots bug did not happen.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Settings"
+- tapOn: "Broadcast"
+- runFlow:
+    when:
+      visible: "Log Out"
+    commands:
+      - tapOn: "Log Out"
+- extendedWaitUntil:
+    visible: "Please enter 4-digit PIN"
+    timeout: 15000
+- assertVisible: "Please enter 4-digit PIN"
+- tapOn:
+    text: "^0$"
+- tapOn:
+    text: "^0$"
+- tapOn:
+    text: "^0$"
+- tapOn:
+    text: "^0$"
+- takeScreenshot: wrong-pin
+- tapOn:
+    text: "^1$"
+- tapOn:
+    text: "^6$"
+- tapOn:
+    text: "^0$"
+- tapOn:
+    text: "^0$"
+- extendedWaitUntil:
+    visible: "Log Out"
+    timeout: 25000
+- takeScreenshot: pin-1600

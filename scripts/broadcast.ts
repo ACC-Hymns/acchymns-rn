@@ -73,7 +73,7 @@ export async function scan(client: DynamoDBClient) {
 }
 
 export async function set(client: DynamoDBClient, church_id: string, song: string, book: string, verses: number[], color: string) {
-    if (verses.length == 0) {
+    if (verses.length === 0) {
         verses = [-1];
     }
     const data = {

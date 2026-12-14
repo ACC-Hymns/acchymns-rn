@@ -1,37 +1,38 @@
-import { Alert, Platform, useColorScheme } from 'react-native'
+import { Alert, useColorScheme } from 'react-native'
 import * as DropdownMenu from 'zeego/dropdown-menu'
 import { Colors } from '@/constants/Colors';
-import React, { useContext, useState } from 'react';
+import React, { useContext } from 'react';
 import { HymnalContext } from '@/constants/context';
 import { BookSummary, SortMode } from '@/constants/types';
 import { router } from 'expo-router';
 import { HeaderButton } from './HeaderButton';
 import { useI18n } from '@/hooks/useI18n';
-import * as SwiftUI from '@expo/ui/swift-ui';
-import { RNHostView } from '@expo/ui/swift-ui';
 import Ionicons from '@react-native-vector-icons/ionicons';
 
 interface HymnalMoreMenuProps {
     bookSummary: BookSummary;
+    sortMode: SortMode;
+    onSortModeChange: (mode: SortMode) => void;
 }
 
-export function HymnalMoreMenu({ bookSummary }: HymnalMoreMenuProps) {
+export function HymnalMoreMenu({ bookSummary, sortMode, onSortModeChange }: HymnalMoreMenuProps) {
     const theme = useColorScheme() ?? 'light';
     const context = useContext(HymnalContext);
     const i18n = useI18n();
 
-    const [sortMode, setSortMode] = useState<SortMode>(SortMode.NUMERICAL);
-
     const handleSortModeChange = (mode: SortMode) => {
-        setSortMode(mode);
-        context?.setSortMode?.(mode);
+        onSortModeChange(mode);
     }
 
     return (
         <>
             <DropdownMenu.Root>
                 <DropdownMenu.Trigger>
-                    <HeaderButton onPress={() => { }}>
+                    <HeaderButton
+                        onPress={() => { }}
+                        accessibilityLabel={i18n.t('moreOptions')}
+                        testID="hymnal-more-menu-button"
+                    >
                         <Ionicons
                             name="ellipsis-horizontal"
                             size={24}

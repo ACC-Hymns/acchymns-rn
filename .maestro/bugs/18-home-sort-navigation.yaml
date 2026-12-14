@@ -1,0 +1,14 @@
+appId: com.ChristopherW.acchmns
+name: Home sort and selection navigation
+tags:
+  - bug
+  - not-automatable
+---
+# The sort effect writes AsyncStorage even when the order did not change, and
+# the double-tap guard differs by selection mode. Neither outcome is a stable
+# on-screen assertion.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Home"
+- tapOn: "Gospel Hymns"
+- assertVisible: "1 - 99"
+- takeScreenshot: selection

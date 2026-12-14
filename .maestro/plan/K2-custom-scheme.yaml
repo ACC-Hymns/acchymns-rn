@@ -1,0 +1,23 @@
+appId: com.ChristopherW.acchmns
+name: K2 Custom scheme display link
+tags:
+  - automatable
+  - plan
+  - links
+  - bug
+---
+# test_plan K2. acchymns://display/GH/1 should open song 1.
+# pathFromDeepLink treats "display" as the host, so this two-slash form currently
+# resolves to /GH/1 and the not-found screen. The three-slash form used by open-song.yaml
+# (acchymns:///display/GH/1) is the workaround and is what the other flows use.
+# This flow asserts the behavior the plan requires, so it fails until that parse is fixed.
+- runFlow: ../subflows/launch.yaml
+- stopApp
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      LINK: "acchymns://display/GH/1"
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-1"
+    timeout: 20000

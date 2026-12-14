@@ -16,6 +16,9 @@ const path = require('path');
 const BUILD_PROFILES = new Set(['development', 'preview', 'production']);
 const PLATFORMS = new Set(['ios', 'android']);
 const DIST_DIR = path.join(process.cwd(), 'dist', 'eas-release');
+const EAS_JSON_PATH = path.join(process.cwd(), 'eas.json');
+const APP_JSON_PATH = path.join(process.cwd(), 'app.json');
+const DEFAULT_APPLE_TEAM_ID = 'AVS62V4S24';
 
 function printHelp() {
     console.log(`
@@ -82,8 +85,41 @@ function parseArgs(argv) {
     return result;
 }
 
-function runEas(args) {
-    const result = spawnSync('eas', args, { stdio: 'inherit' });
+function readJson(filePath) {
+    try {
+        return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    } catch {
+        return null;
+    }
+}
+
+function resolveAppleTeamId(profile) {
+    const easJson = readJson(EAS_JSON_PATH);
+    const fromProfile = easJson?.submit?.[profile]?.ios?.appleTeamId;
+    if (typeof fromProfile === 'string' && fromProfile.length > 0) {
+        return { appleTeamId: fromProfile, source: `eas.json submit.${profile}.ios.appleTeamId` };
+    }
+
+    const fromAnyProfile = Object.values(easJson?.submit ?? {})
+        .map((entry) => entry?.ios?.appleTeamId)
+        .find((teamId) => typeof teamId === 'string' && teamId.length > 0);
+    if (fromAnyProfile) {
+        return { appleTeamId: fromAnyProfile, source: 'eas.json submit.*.ios.appleTeamId' };
+    }
+
+    const fromAppJson = readJson(APP_JSON_PATH)?.expo?.ios?.appleTeamId;
+    if (typeof fromAppJson === 'string' && fromAppJson.length > 0) {
+        return { appleTeamId: fromAppJson, source: 'app.json expo.ios.appleTeamId' };
+    }
+
+    return { appleTeamId: DEFAULT_APPLE_TEAM_ID, source: 'default Apple Team ID' };
+}
+
+function runEas(args, extraEnv = {}) {
+    const result = spawnSync('eas', args, {
+        stdio: 'inherit',
+        env: { ...process.env, ...extraEnv },
+    });
     if (result.error) {
         console.error(result.error.message);
         console.error('Is eas-cli installed? Try: npm i -g eas-cli');
@@ -125,6 +161,12 @@ function main() {
     }
 
     const easFlags = args.nonInteractive ? ['--non-interactive'] : [];
+    const easEnv = {};
+    if (args.platform === 'ios') {
+        const { appleTeamId, source } = resolveAppleTeamId(args.profile);
+        easEnv.EXPO_APPLE_TEAM_ID = appleTeamId;
+        console.log(`Using Apple Team ID ${appleTeamId} (${source})`);
+    }
 
     if (args.local) {
         fs.mkdirSync(DIST_DIR, { recursive: true });
@@ -142,7 +184,7 @@ function main() {
             '--output',
             outputPath,
             ...easFlags,
-        ]);
+        ], easEnv);
 
         if (!args.submit) {
             console.log(`\n✓ Build saved to ${outputPath}\n`);
@@ -164,7 +206,7 @@ function main() {
             '--path',
             outputPath,
             ...easFlags,
-        ]);
+        ], easEnv);
     } else {
         const buildArgs = [
             'build',
@@ -182,7 +224,7 @@ function main() {
         console.log(
             `\n→ EAS cloud build (${args.platform}, profile: ${args.profile}${args.submit ? ', auto-submit' : ''})\n`,
         );
-        runEas(buildArgs);
+        runEas(buildArgs, easEnv);
     }
 
     console.log('\n✓ Done\n');

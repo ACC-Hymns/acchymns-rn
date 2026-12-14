@@ -38,7 +38,7 @@ export function FeatureIntroSlide({
                 </View>
             </LinearGradient>
 
-            <StyledText style={[styles.title, { color: Colors[theme].text }]}>{title}</StyledText>
+            <StyledText style={[styles.title, { color: Colors[theme].text }]} accessibilityRole="header">{title}</StyledText>
             <StyledText style={[styles.body, { color: Colors[theme].fadedText }]}>{body}</StyledText>
 
             {children ? <View style={styles.childrenContainer}>{children}</View> : null}

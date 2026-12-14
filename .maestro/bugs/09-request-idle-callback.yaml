@@ -1,0 +1,32 @@
+appId: com.ChristopherW.acchmns
+name: requestIdleCallback sheet and report issue
+tags:
+  - automatable
+  - bug
+---
+# The music button calls toggle() directly. The openSheet param waits on
+# requestIdleCallback before presenting the sheet. Notes means that path ran.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Search"
+- tapOn:
+    point: "40%,20%"
+- inputText: "Bless His Holy Name"
+- extendedWaitUntil:
+    visible: ".*Bless His Holy Name.*"
+    timeout: 30000
+- tapOn:
+    point: "50%,36%"
+- extendedWaitUntil:
+    visible: "music.quarternote.3"
+    timeout: 15000
+- tapOn: "music.quarternote.3"
+- extendedWaitUntil:
+    visible: "Notes"
+    timeout: 10000
+- takeScreenshot: notes-from-button
+- tapOn: "music.quarternote.3"
+- openLink: "acchymns://display/HG/37?openSheet=maestro"
+- extendedWaitUntil:
+    visible: ".*(Notes|requestIdleCallback|is not a function).*"
+    timeout: 12000
+- takeScreenshot: open-sheet

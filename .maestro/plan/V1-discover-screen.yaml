@@ -1,0 +1,37 @@
+appId: com.ChristopherW.acchmns
+name: V1 Discover prompt, suggestions, and language notice
+tags:
+  - automatable
+  - plan
+  - discover
+  - flags
+onFlowComplete:
+  - runFlow: ../subflows/restore-defaults.yaml
+  - runFlow: ../subflows/reset-flags.yaml
+---
+# test_plan V1. discover-page is forced on. English shows the prompt, a suggestion, and
+# Filters, and hides the English-only notice. Japanese shows that notice.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/set-flag.yaml
+    env:
+      FLAG: "discover-page"
+      MODE: "on"
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "tab-discover"
+- assertVisible:
+    id: "discover-prompt-input"
+- assertVisible:
+    id: "discover-suggestion-0"
+- assertVisible:
+    id: "discover-filters-button"
+- assertNotVisible: ".*only supported in English.*"
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG_CODE: "ja"
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "tab-discover"
+- assertVisible: ".*英語のみ.*"

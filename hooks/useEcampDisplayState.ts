@@ -1,5 +1,13 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useState,
+    useSyncExternalStore,
+} from 'react';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 
 import { HymnalContext } from '@/constants/context';
 import { BookSummary, SongList } from '@/constants/types';
@@ -18,6 +26,7 @@ import {
     subscribeEcampDisplayState,
 } from '@/scripts/ecampDisplaySubscription';
 import { getSongData } from '@/scripts/hymnals';
+import { songDataQueryKey } from '@/scripts/songSearch';
 import { isEcampBannerRoute } from '@/constants/ecampBanner';
 import {
     dismissEcampBanner,
@@ -26,17 +35,6 @@ import {
     subscribeEcampBannerDismiss,
     syncEcampBannerDismissForSongKey,
 } from '@/scripts/ecampBannerDismiss';
-
-const LOG_PREFIX = '[ECAMP Subscribe]';
-
-function logHook(message: string, details?: Record<string, unknown>) {
-    if (details) {
-        console.log(LOG_PREFIX, message, details);
-        return;
-    }
-
-    console.log(LOG_PREFIX, message);
-}
 
 export type EcampSongRoute = {
     bookId: string;
@@ -50,12 +48,38 @@ export function useEcampDisplayState() {
     const routeHidden = !isEcampBannerRoute(pathname);
     const bannerEnabled = context?.recommendedHymnBannerEnabled ?? true;
     const [display, setDisplay] = useState<EcampDisplayState | null>(null);
-    const [dismissedSongKey, setDismissedSongKey] = useState<string | null>(
-        getDismissedEcampSongKey(),
+
+    useSyncExternalStore(
+        (onStoreChange) => subscribeEcampBannerDismiss(() => onStoreChange()),
+        getDismissedEcampSongKey,
+        () => null,
     );
-    const [book, setBook] = useState<BookSummary | undefined>();
-    const [songs, setSongs] = useState<SongList | null>(null);
-    const [songNumber, setSongNumber] = useState<string | null>(null);
+
+    const book = useMemo((): BookSummary | undefined => {
+        if (!display) {
+            return undefined;
+        }
+
+        return findBookForDisplayRecord(display.bookMedium, context?.BOOK_DATA ?? {});
+    }, [context?.BOOK_DATA, display]);
+
+    const bookId = book?.name.short ?? '';
+
+    const songsQuery = useQuery({
+        queryKey: songDataQueryKey(bookId),
+        queryFn: () => getSongData(bookId),
+        enabled: Boolean(display && bookId),
+    });
+
+    const songs: SongList | null = display && songsQuery.data ? songsQuery.data : null;
+
+    const songNumber = useMemo(() => {
+        if (!display || !songsQuery.data) {
+            return null;
+        }
+
+        return findSongNumberInList(songsQuery.data, display.songNumber);
+    }, [display, songsQuery.data]);
 
     const displayKey = ecampDisplayStateKey(display);
     const songKey = ecampDisplaySongKey(display);
@@ -69,23 +93,11 @@ export function useEcampDisplayState() {
         dismissEcampBanner(display);
     }, [display]);
 
-    useEffect(() => subscribeEcampBannerDismiss(setDismissedSongKey), []);
-
     useEffect(() => {
         syncEcampBannerDismissForSongKey(songKey);
     }, [songKey]);
 
     const handleDisplayUpdate = useCallback((state: EcampDisplayState | null) => {
-        logHook('hook received display update', {
-            state: state
-                ? {
-                    songNumber: state.songNumber,
-                    bookMedium: state.bookMedium,
-                    key: ecampDisplayStateKey(state),
-                }
-                : null,
-        });
-
         if (state === null) {
             setDisplay(null);
             return;
@@ -94,16 +106,9 @@ export function useEcampDisplayState() {
         setDisplay((previous) => {
             const merged = mergeEcampDisplayState(previous, state);
             if (ecampDisplayStatesEqual(previous, merged)) {
-                logHook('hook display unchanged after merge', {
-                    key: ecampDisplayStateKey(merged),
-                });
                 return previous;
             }
 
-            logHook('hook display updated', {
-                previousKey: ecampDisplayStateKey(previous),
-                nextKey: ecampDisplayStateKey(merged),
-            });
             return merged;
         });
     }, []);
@@ -151,44 +156,26 @@ export function useEcampDisplayState() {
     }, [book, context?.BOOK_DATA, display, pathname, routeParams, songRoute]);
 
     useEffect(() => {
-        logHook('hook mount/update', {
-            bannerEnabled,
-            routeHidden,
-            pathname,
-            displayKey,
-        });
-    }, [bannerEnabled, displayKey, pathname, routeHidden]);
-
-    useEffect(() => {
         if (!bannerEnabled) {
-            logHook('subscription not started, banner disabled');
             return;
         }
 
-        logHook('starting MQTT subscription');
         let releaseSubscription: (() => void) | undefined;
         let cancelled = false;
 
         startEcampDisplaySubscription()
             .then((release) => {
                 if (cancelled) {
-                    logHook('subscription started after unmount, releasing immediately');
                     release();
                     return;
                 }
                 releaseSubscription = release;
-                logHook('subscription started');
             })
-            .catch((error) => {
-                logHook('subscription start failed', {
-                    error: error instanceof Error ? error.message : String(error),
-                });
-            });
+            .catch(() => {});
 
         return () => {
             cancelled = true;
             if (releaseSubscription) {
-                logHook('releasing MQTT subscription');
                 releaseSubscription();
             }
         };
@@ -196,52 +183,11 @@ export function useEcampDisplayState() {
 
     useEffect(() => {
         if (!bannerEnabled) {
-            logHook('state listener not registered, banner disabled');
             return;
         }
 
-        logHook('registering state listener');
         return subscribeEcampDisplayState(handleDisplayUpdate);
     }, [bannerEnabled, handleDisplayUpdate]);
-
-    useEffect(() => {
-        if (!display) {
-            setBook(undefined);
-            setSongs(null);
-            setSongNumber(null);
-            return;
-        }
-
-        const matchedBook = findBookForDisplayRecord(display.bookMedium, context?.BOOK_DATA ?? {});
-        setBook(matchedBook);
-
-        if (!matchedBook) {
-            setSongs(null);
-            setSongNumber(null);
-            return;
-        }
-
-        let cancelled = false;
-
-        (async () => {
-            const songData = await getSongData(matchedBook.name.short);
-            if (cancelled || !songData) {
-                return;
-            }
-
-            const number = findSongNumberInList(songData, display.songNumber);
-            if (!number) {
-                return;
-            }
-
-            setSongs(songData);
-            setSongNumber(number);
-        })();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [context?.BOOK_DATA, displayKey]);
 
     return {
         display,

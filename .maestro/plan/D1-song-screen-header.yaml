@@ -1,0 +1,21 @@
+appId: com.ChristopherW.acchmns
+name: D1 Song screen loads with its header
+tags:
+  - automatable
+  - plan
+  - song
+---
+# test_plan D1. GH 1 renders its sheet. The header offers back, sheet music (this song has
+# notes and piano) and more. The song screen's testID names the song, so a wrong song fails.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- assertVisible:
+    id: "sheet-music-swipe-frame"
+- assertVisible: "Back"
+- assertVisible: "Sheet music"
+- assertVisible: "More options"
+- takeScreenshot: gh-1

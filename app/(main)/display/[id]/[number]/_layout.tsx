@@ -56,7 +56,14 @@ export default function DisplayLayout() {
                         },
 
                         headerLeft: () => (
-                            <TouchableOpacity hitSlop={10} onPress={() => router.back()} style={{ padding: 10 }}>
+                            <TouchableOpacity
+                                hitSlop={10}
+                                onPress={() => router.back()}
+                                style={{ padding: 10 }}
+                                accessibilityRole="button"
+                                accessibilityLabel={i18n.t('back')}
+                                testID="song-broadcast-back-button"
+                            >
                                 <Ionicons
                                     name="chevron-back-outline"
                                     size={24}

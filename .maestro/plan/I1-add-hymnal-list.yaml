@@ -1,0 +1,29 @@
+appId: com.ChristopherW.acchmns
+name: I1 Add Hymnal lists packages
+tags:
+  - automatable
+  - plan
+  - importer
+---
+# test_plan I1. Settings, Add Hymnal shows the package list (installed and available)
+# or the retry row if the catalog request fails. It does not download or delete a book.
+# I2 (download one book) and I6 (switch release tag) change the library, so they stay
+# manual on a spare install.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-settings-row.yaml
+    env:
+      ROW: "settings-add-hymnal-row"
+- extendedWaitUntil:
+    visible:
+      id: "hymnal-importer-list|hymnal-importer-retry-button|hymnal-importer-empty-state"
+    timeout: 25000
+- assertVisible:
+    id: "hymnal-package-row-.*"
+# This screen's back control is labeled Back and is not the stack BackButton id.
+- tapOn:
+    text: "^Back$"
+- tapOn:
+    id: "tab-home"
+- assertVisible:
+    id: "hymnal-card-GH"

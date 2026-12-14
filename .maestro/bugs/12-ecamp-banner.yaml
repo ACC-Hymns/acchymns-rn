@@ -1,0 +1,11 @@
+appId: com.ChristopherW.acchmns
+name: ECAMP banner stale title
+tags:
+  - bug
+  - not-automatable
+---
+# The stale banner needs two MQTT display records, the second with no matching
+# song. This opens Home, where the banner is mounted, and does not publish.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Home"
+- takeScreenshot: home-banner

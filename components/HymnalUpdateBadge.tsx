@@ -1,6 +1,7 @@
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useHymnalUpdates } from '@/hooks/useHymnalUpdates';
+import { useI18n } from '@/hooks/useI18n';
 import { StyleSheet, View } from 'react-native';
 import StyledText from './StyledText';
 
@@ -11,6 +12,7 @@ type HymnalUpdateBadgeProps = {
 export default function HymnalUpdateBadge({ size = 'small' }: HymnalUpdateBadgeProps) {
     const theme = useColorScheme() ?? 'light';
     const { data } = useHymnalUpdates();
+    const i18n = useI18n();
     const count = data?.outdatedHymnals.length ?? 0;
 
     if (count === 0) {
@@ -21,6 +23,9 @@ export default function HymnalUpdateBadge({ size = 'small' }: HymnalUpdateBadgeP
 
     return (
         <View
+            accessible
+            accessibilityLabel={`${i18n.t('updatesAvailable')}: ${count}`}
+            testID="hymnal-update-badge"
             style={[
                 styles.badge,
                 isSmall ? styles.badgeSmall : styles.badgeMedium,

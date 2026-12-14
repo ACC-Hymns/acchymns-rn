@@ -1,0 +1,33 @@
+appId: com.ChristopherW.acchmns
+name: L3 Relaunch with a song open
+tags:
+  - automatable
+  - plan
+  - launch
+---
+# test_plan L3. Open a song, kill the app, relaunch. Tabs are usable, Home is reachable,
+# and nothing (dev menu, restored song) keeps the tab bar away.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- stopApp
+- runFlow: ../subflows/launch.yaml
+- assertVisible:
+    id: "tab-home"
+- assertVisible:
+    id: "tab-search"
+- assertVisible:
+    id: "tab-bookmarks"
+- assertVisible:
+    id: "tab-settings"
+- assertVisible:
+    id: "hymnal-card-GH"
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-home"
+- assertVisible:
+    id: "hymnal-card-GH"

@@ -1,9 +1,6 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, Pressable } from 'react-native';
+import { StyleProp, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-
-import StyledText from '@/components/StyledText';
-import { StyleProp, ViewStyle } from 'react-native';
 
 interface GenericGradientButtonProps {
     onPress?: () => void;
@@ -12,6 +9,9 @@ interface GenericGradientButtonProps {
     secondaryColor: string;
     children?: React.ReactNode;
     style?: StyleProp<ViewStyle>;
+    testID?: string;
+    accessibilityLabel?: string;
+    accessibilityHint?: string;
 }
 
 const GenericGradientButton: React.FC<GenericGradientButtonProps> = ({
@@ -20,11 +20,11 @@ const GenericGradientButton: React.FC<GenericGradientButtonProps> = ({
     primaryColor,
     secondaryColor,
     style,
-    children
+    children,
+    testID,
+    accessibilityLabel,
+    accessibilityHint,
 }) => {
-    // save press duration to state
-    const [pressStart, setPressStart] = React.useState<number | null>(null);
-
     return (
             <TouchableOpacity
                 onPress={() => {
@@ -34,6 +34,10 @@ const GenericGradientButton: React.FC<GenericGradientButtonProps> = ({
                 onLongPress={onLongPress}
                 style={[style, styles.buttonContainer]}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={accessibilityLabel}
+                accessibilityHint={accessibilityHint}
+                testID={testID}
             >
                 <LinearGradient
                     colors={[primaryColor, secondaryColor]}

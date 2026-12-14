@@ -1,0 +1,52 @@
+appId: com.ChristopherW.acchmns
+name: Bookmark overwrite
+tags:
+  - automatable
+  - bug
+---
+# Search keeps a bookmark snapshot. Long-press two results and require both
+# titles on the Bookmarks tab. The song-screen menu is covered by the Expo
+# dev-menu button on iOS 26, so this does not add a bookmark from that menu.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Search"
+- tapOn:
+    point: "40%,20%"
+- inputText: "bless"
+- extendedWaitUntil:
+    visible: ".*Bless His Holy Name.*"
+    timeout: 30000
+# Rows are not separate accessibility elements. These points are the second and third cards.
+- longPressOn:
+    point: "50%,45%"
+- runFlow:
+    when:
+      visible: "Add Bookmark"
+    commands:
+      - tapOn: "Add Bookmark"
+- runFlow:
+    when:
+      visible: "Remove Bookmark"
+    commands:
+      - tapOn:
+          point: "22%,12%"
+- longPressOn:
+    point: "50%,56%"
+- runFlow:
+    when:
+      visible: "Add Bookmark"
+    commands:
+      - tapOn: "Add Bookmark"
+- runFlow:
+    when:
+      visible: "Remove Bookmark"
+    commands:
+      - tapOn:
+          point: "22%,12%"
+- tapOn:
+    point: "22%,12%"
+- tapOn: "Bookmarks"
+- extendedWaitUntil:
+    visible: ".*Bless His Holy Name.*"
+    timeout: 10000
+- assertVisible: ".*Bless Me Now.*"
+- takeScreenshot: bookmarks-both

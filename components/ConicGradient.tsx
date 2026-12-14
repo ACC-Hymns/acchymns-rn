@@ -1,5 +1,5 @@
-import React, { useRef, useEffect, useState } from "react";
-import { View, findNodeHandle, UIManager, StyleSheet } from "react-native";
+import React, { useState } from "react";
+import { View, type LayoutChangeEvent } from "react-native";
 import {
     Canvas,
     RoundedRect,
@@ -31,8 +31,6 @@ export const ConicGradientRenderer: React.FC<ConicGradientRendererProps> = ({
     poke = 5,
     children,
 }) => {
-    const childRef = useRef(null);
-    const parentRef = useRef(null);
     const [layout, setLayout] = useState<{ x: number; y: number; width: number; height: number, padWidth: number, padHeight: number } | null>(null);
 
     const clock = useClock();
@@ -43,26 +41,13 @@ export const ConicGradientRenderer: React.FC<ConicGradientRendererProps> = ({
         return [{ rotate: rotationRadians }];
     });
 
-    useEffect(() => {
-        if (childRef.current && parentRef.current) {
-            const childHandle = findNodeHandle(childRef.current);
-            const parentHandle = findNodeHandle(parentRef.current);
-
-            if (childHandle && parentHandle) {
-                UIManager.measureLayout(
-                    childHandle,
-                    parentHandle,
-                    () => console.warn("measureLayout failed"),
-                    (x, y, width, height) => {
-                        setLayout({ x, y, width, height, padWidth: width + poke*2, padHeight: height + poke*2 });
-                    }
-                );
-            }
-        }
-    }, [children]);
+    const onChildLayout = (e: LayoutChangeEvent) => {
+        const { x, y, width, height } = e.nativeEvent.layout;
+        setLayout({ x, y, width, height, padWidth: width + poke * 2, padHeight: height + poke * 2 });
+    };
 
     return (
-        <View ref={parentRef} style={{ position: "relative" }}>
+        <View style={{ position: "relative" }}>
 
             {(layout && enabled)  && (
                 <View
@@ -113,8 +98,15 @@ export const ConicGradientRenderer: React.FC<ConicGradientRendererProps> = ({
                 </View>
             )}
             {React.isValidElement(children)
-                ? React.cloneElement(children as React.ReactElement<any>, { ref: childRef })
-                : children}
+                ? React.cloneElement(children as React.ReactElement<any>, {
+                    onLayout: (e: LayoutChangeEvent) => {
+                        onChildLayout(e);
+                        (children as React.ReactElement<any>).props.onLayout?.(e);
+                    },
+                })
+                : (
+                    <View onLayout={onChildLayout}>{children}</View>
+                )}
         </View>
     );
 };

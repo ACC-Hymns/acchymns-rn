@@ -1,0 +1,29 @@
+appId: com.ChristopherW.acchmns
+name: Piano lookup from the previous hymn
+tags:
+  - automatable
+  - bug
+---
+# The HEAD request for piano audio is not cancelled on swipe. This opens
+# Gospel Hymns 1 and swipes to the next hymn. Doxology means the visible
+# hymn changed. The player metadata race is not something the UI text shows.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Search"
+- tapOn:
+    point: "40%,20%"
+- inputText: "All People that on Earth"
+- extendedWaitUntil:
+    visible: ".*All People that on Earth.*"
+    timeout: 30000
+- tapOn:
+    point: "50%,36%"
+- extendedWaitUntil:
+    visible: "Song 2|Hymn 2|Song 1|Hymn 1"
+    timeout: 15000
+- swipe:
+    direction: LEFT
+    duration: 400
+- extendedWaitUntil:
+    visible: "Song 2|Hymn 2"
+    timeout: 15000
+- takeScreenshot: after-swipe

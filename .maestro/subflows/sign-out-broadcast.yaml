@@ -1,0 +1,32 @@
+appId: com.ChristopherW.acchmns
+---
+# Leaves Broadcast logged out. No-op when the PIN pad is already showing.
+# Backs out of the song-number screen first, since the Settings tab restores it.
+- tapOn:
+    id: "tab-settings"
+- repeat:
+    times: 3
+    while:
+      visible:
+        id: "broadcast-song-number-input"
+    commands:
+      - tapOn:
+          id: "BackButton"
+- runFlow:
+    when:
+      visible:
+        id: "settings-broadcast-row"
+    commands:
+      - tapOn:
+          id: "settings-broadcast-row"
+- runFlow:
+    when:
+      visible:
+        id: "broadcast-options-log-out"
+    commands:
+      - tapOn:
+          id: "broadcast-options-log-out"
+- extendedWaitUntil:
+    visible:
+      id: "pin-dots"
+    timeout: 15000

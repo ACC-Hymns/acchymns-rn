@@ -1,12 +1,10 @@
-import { InteractionManager, Platform } from 'react-native';
-import { Share } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bookmark, Song } from '@/constants/types';
-import { getSongData } from '@/scripts/hymnals';
+import { Platform, Share } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useI18n } from '@/hooks/useI18n';
-
-const BOOKMARKS_KEY = 'bookmarks';
+import { useSongData } from '@/hooks/useSongData';
+import { hasBookmark, toggleBookmark } from '@/scripts/bookmarks';
+import { updateStoredBookmarks, useStoredBookmarks } from '@/hooks/useStoredBookmarks';
 
 type UseDisplayMoreMenuOptions = {
     bookId: string;
@@ -20,52 +18,23 @@ export function useDisplayMoreMenu({
     onReportIssuePress,
 }: UseDisplayMoreMenuOptions) {
     const i18n = useI18n();
-    const [existingBookmarks, setExistingBookmarks] = useState<Bookmark[]>([]);
-    const [isBookmarked, setIsBookmarked] = useState(false);
+    const queryClient = useQueryClient();
+    const bookmarksQuery = useStoredBookmarks();
+    const existingBookmarks = bookmarksQuery.data ?? [];
+    const { song: songData } = useSongData(bookId, songId ?? '');
     const [nativeMenuKey, setNativeMenuKey] = useState(0);
     const [menuInstanceId, setMenuInstanceId] = useState(0);
-    const [songData, setSongData] = useState<Song | null>(null);
     const reportOpenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const addBookmark = async (bookmark: Bookmark) => {
-        try {
-            const bookmarks: Bookmark[] = existingBookmarks ?? [];
-            const exists = bookmarks.some(
-                (b) => b.book === bookmark.book && b.number === bookmark.number,
-            );
-            if (exists) {
-                await removeBookmark(bookmark);
-                return;
-            }
-            bookmarks.push(bookmark);
-            await AsyncStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
-            setExistingBookmarks(bookmarks);
-            setIsBookmarked(true);
-        } catch (error) {
-            console.error('Error saving bookmarks:', error);
-        }
-    };
+    const bookmark = { book: bookId, number: songId ?? '' };
+    const isBookmarked = hasBookmark(existingBookmarks, bookmark);
 
-    const removeBookmark = async (bookmark: Bookmark) => {
-        try {
-            const bookmarks: Bookmark[] = existingBookmarks ?? [];
-            const updatedBookmarks = bookmarks.filter(
-                (b) => !(b.book === bookmark.book && b.number === bookmark.number),
-            );
-            await AsyncStorage.setItem(BOOKMARKS_KEY, JSON.stringify(updatedBookmarks));
-            setExistingBookmarks(updatedBookmarks);
-            setIsBookmarked(false);
-        } catch (error) {
-            console.error('Error removing bookmark:', error);
-        }
-    };
-
-    const toggleBookmark = useCallback(async () => {
-        await addBookmark({
-            book: bookId,
-            number: songId ?? '',
-        });
-    }, [bookId, songId, existingBookmarks]);
+    const toggleSavedBookmark = useCallback(async () => {
+        const nextBookmark = { book: bookId, number: songId ?? '' };
+        await updateStoredBookmarks(queryClient, (prev) =>
+            toggleBookmark(prev, nextBookmark),
+        );
+    }, [queryClient, bookId, songId]);
 
     const shareSong = useCallback(async () => {
         await Share.share({
@@ -82,7 +51,7 @@ export function useDisplayMoreMenu({
     }, []);
 
     const openReportIssueAfterMenuCloses = useCallback(() => {
-        InteractionManager.runAfterInteractions(() => {
+        requestIdleCallback(() => {
             clearPendingReportOpen();
             setNativeMenuKey((k) => k + 1);
             const delay = Platform.OS === 'ios' ? 350 : 120;
@@ -92,32 +61,6 @@ export function useDisplayMoreMenu({
             }, delay);
         });
     }, [clearPendingReportOpen, onReportIssuePress]);
-
-    useLayoutEffect(() => {
-        if (!songId) {
-            return;
-        }
-
-        getSongData(bookId).then((data) => {
-            if (!data) {
-                return;
-            }
-            setSongData(data[songId]);
-        });
-
-        AsyncStorage.getItem(BOOKMARKS_KEY).then((data) => {
-            setExistingBookmarks(JSON.parse(data || '[]'));
-        });
-    }, [bookId, songId]);
-
-    useEffect(() => {
-        if (songData && existingBookmarks) {
-            const bookmarked = existingBookmarks.some(
-                (b) => b.book === bookId && b.number === songId,
-            );
-            setIsBookmarked(bookmarked);
-        }
-    }, [songData, existingBookmarks, bookId, songId]);
 
     useEffect(() => {
         return () => {
@@ -136,10 +79,10 @@ export function useDisplayMoreMenu({
     return {
         i18n,
         isBookmarked,
-        songData,
+        songData: songData ?? null,
         nativeMenuKey,
         menuInstanceId,
-        toggleBookmark,
+        toggleBookmark: toggleSavedBookmark,
         shareSong,
         openReportIssueAfterMenuCloses,
         bumpNativeMenuKey,

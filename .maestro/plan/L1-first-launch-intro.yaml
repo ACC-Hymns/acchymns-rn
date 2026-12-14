@@ -1,0 +1,37 @@
+appId: com.ChristopherW.acchmns
+name: L1 Feature intro shows once
+tags:
+  - plan
+  - launch
+  - fresh-install
+---
+# test_plan L1. Needs a build that starts without the Expo dev launcher (preview or
+# release): clearState also forgets the dev server. Excluded by default. Run it with
+#   maestro test --include-tags=fresh-install .maestro/plan
+# The intro appears once, Skip lands on Home, and a relaunch does not show it again.
+- launchApp:
+    clearState: true
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "feature-intro-pager"
+    timeout: 60000
+- assertVisible:
+    id: "feature-intro-skip-button"
+- assertVisible:
+    id: "feature-intro-next-button"
+- takeScreenshot: intro
+- tapOn:
+    id: "feature-intro-skip-button"
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 30000
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 30000
+- assertNotVisible:
+    id: "feature-intro-pager"

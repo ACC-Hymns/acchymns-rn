@@ -1,0 +1,51 @@
+appId: com.ChristopherW.acchmns
+name: Bookmarks sorted by title
+tags:
+  - automatable
+  - bug
+---
+# Bookmarks are passed through sortSongsByTitle. Bless Me Now is saved first.
+# Alphabetical order puts Bless His Holy Name above it. The screenshot is the
+# order check; both titles must be on the list.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Search"
+- tapOn:
+    point: "40%,20%"
+- inputText: "bless"
+- extendedWaitUntil:
+    visible: ".*Bless Me Now.*"
+    timeout: 30000
+- longPressOn:
+    point: "50%,56%"
+- runFlow:
+    when:
+      visible: "Add Bookmark"
+    commands:
+      - tapOn: "Add Bookmark"
+- runFlow:
+    when:
+      visible: "Remove Bookmark"
+    commands:
+      - tapOn:
+          point: "22%,12%"
+- longPressOn:
+    point: "50%,45%"
+- runFlow:
+    when:
+      visible: "Add Bookmark"
+    commands:
+      - tapOn: "Add Bookmark"
+- runFlow:
+    when:
+      visible: "Remove Bookmark"
+    commands:
+      - tapOn:
+          point: "22%,12%"
+- tapOn:
+    point: "22%,12%"
+- tapOn: "Bookmarks"
+- extendedWaitUntil:
+    visible: ".*Bless Me Now.*"
+    timeout: 10000
+- assertVisible: ".*Bless His Holy Name.*"
+- takeScreenshot: bookmark-order

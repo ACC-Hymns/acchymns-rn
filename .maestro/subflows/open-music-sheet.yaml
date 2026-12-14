@@ -1,0 +1,9 @@
+appId: com.ChristopherW.acchmns
+---
+# From a song screen that has notes or piano, opens the music sheet through its header
+# button (label Sheet music) and waits for the sheet's segmented control (Notes / Piano).
+- tapOn: "Sheet music"
+- extendedWaitUntil:
+    visible:
+      id: "music-sheet-segmented-control"
+    timeout: 10000

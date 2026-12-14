@@ -1,0 +1,46 @@
+appId: com.ChristopherW.acchmns
+name: S1 Number groups and the first song
+tags:
+  - automatable
+  - plan
+  - selection
+---
+# test_plan S1. Gospel Hymns numerical sort lists 1-99 and 100-199, 199 is present, and
+# song 1 opens (All People that on Earth). bugs/11-number-groups covers the 199 cell
+# on its own; this flow also opens a song from the grid.
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "hymnal-card-GH"
+- extendedWaitUntil:
+    visible:
+      id: "song-range-1"
+    timeout: 20000
+- assertVisible:
+    id: "song-range-1"
+    text: ".*1 - 99.*"
+- assertVisible:
+    id: "song-range-100"
+    text: ".*100 - 199.*"
+- tapOn:
+    id: "song-range-100"
+- scrollUntilVisible:
+    element:
+      id: "song-number-GH-199"
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 50
+- assertVisible:
+    id: "song-number-GH-199"
+- scrollUntilVisible:
+    element:
+      id: "song-range-1"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "song-range-1"
+- tapOn:
+    id: "song-number-GH-1"
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-1"
+    timeout: 20000

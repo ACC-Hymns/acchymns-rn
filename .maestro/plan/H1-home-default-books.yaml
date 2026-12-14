@@ -1,0 +1,30 @@
+appId: com.ChristopherW.acchmns
+name: H1 Home lists the seeded books
+tags:
+  - automatable
+  - plan
+  - home
+---
+# test_plan H1. The shared seed is ZH, GH, JH and HG. Names come from the book data, so
+# they must read the same on both platforms. Cover images depend on hymnal-cover-images
+# and are checked by eye.
+- runFlow: ../subflows/launch.yaml
+- assertVisible:
+    id: "hymnal-card-GH"
+    text: "Gospel Hymns"
+- assertVisible:
+    id: "hymnal-card-JH"
+    text: "Junior Hymnal"
+- assertVisible:
+    id: "hymnal-card-ZH"
+    text: "Zion's Harp"
+- assertVisible:
+    id: "hymnal-card-HG"
+    text: "Camp Book"
+- assertVisible:
+    id: "add-hymnal-button"
+- assertNotVisible:
+    id: "home-loading-skeleton"
+- assertNotVisible:
+    id: "home-empty-state"
+- takeScreenshot: home-books

@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import * as PostHogReactNative from 'posthog-react-native';
 
 import { isDeveloperSettingsEnabled } from '@/constants/build';
-import { HymnalContext } from '@/constants/context';
+import { PreferencesContext } from '@/hooks/usePreferences';
 
 type FeatureFlagHook = (flagKey: string) => boolean | string | undefined;
 
@@ -42,11 +42,11 @@ export function isFeatureFlagEnabled(value: boolean | string | undefined): boole
 }
 
 export function useAppFeatureFlag(flagKey: string): boolean | string | undefined {
-    const context = useContext(HymnalContext);
+    const preferences = useContext(PreferencesContext);
     const remoteValue = useRemoteFeatureFlag(flagKey);
 
-    if (isDeveloperSettingsEnabled(context?.developerMode)) {
-        const override = context?.featureFlagOverrides?.[flagKey];
+    if (isDeveloperSettingsEnabled(preferences?.developerMode)) {
+        const override = preferences?.featureFlagOverrides?.[flagKey];
         if (override !== undefined) {
             return override;
         }

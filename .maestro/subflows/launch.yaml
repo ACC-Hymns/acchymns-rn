@@ -1,0 +1,57 @@
+appId: com.ChristopherW.acchmns
+---
+- launchApp:
+    stopApp: true
+# Expo's dev client puts a developer-menu intro (Continue) and the dev menu (Close)
+# in front of the app, and a fresh install shows the feature intro (Skip). Clear
+# whichever of those is up until the tab bar is reachable. tab-home is an id, so
+# this works in every app language.
+- repeat:
+    times: 40
+    while:
+      notVisible:
+        id: "tab-home"
+    commands:
+      - runFlow:
+          when:
+            visible: "Continue"
+          commands:
+            - tapOn: "Continue"
+      - runFlow:
+          when:
+            visible: "Close"
+          commands:
+            - tapOn: "Close"
+      - runFlow:
+          when:
+            visible:
+              id: "feature-intro-skip-button"
+          commands:
+            - tapOn:
+                id: "feature-intro-skip-button"
+      - waitForAnimationToEnd:
+          timeout: 1500
+- runFlow:
+    when:
+      visible: "ABC"
+    commands:
+      - tapOn: "ABC"
+# A cold start can restore a pushed screen. Tapping the selected Home tab pops to the book list.
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    id: "tab-home"
+- repeat:
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "selection-back-button"
+          commands:
+            - tapOn:
+                id: "selection-back-button"
+- extendedWaitUntil:
+    visible:
+      id: "hymnal-card-GH"
+    timeout: 20000

@@ -1,0 +1,19 @@
+appId: com.ChristopherW.acchmns
+---
+# Developer settings -> Feature Flags. FLAG is discover-page, hymnal-cover-images or
+# bottom-accessory. MODE is default (Use remote), on or off. Developer settings are on by
+# default in development and preview builds; in a store build, long-press App Version first.
+- runFlow:
+    file: open-settings-row.yaml
+    env:
+      ROW: "settings-developer-row"
+- scrollUntilVisible:
+    element:
+      id: "developer-flag-${FLAG}-${MODE}"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "developer-flag-${FLAG}-${MODE}"
+- assertVisible:
+    id: "developer-flag-${FLAG}-${MODE}"
+    selected: true

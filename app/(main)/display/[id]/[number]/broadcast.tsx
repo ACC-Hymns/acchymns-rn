@@ -78,6 +78,9 @@ export default function BroadcastPanel() {
                             onPress={() => router.back()}
                             activeOpacity={0.9}
                             hitSlop={8}
+                            accessibilityRole="button"
+                            accessibilityLabel={i18n.t('close')}
+                            testID="song-broadcast-close-button"
                         >
                             <Ionicons name="close" size={22} color={Colors[theme].icon} />
                         </TouchableOpacity>
@@ -86,6 +89,8 @@ export default function BroadcastPanel() {
                 <View style={styles.songInputContainer}>
                     <TextInput
                         placeholder={params.number || '#'}
+                        accessibilityLabel={i18n.t('setSongNumber')}
+                        testID="song-broadcast-number-input"
                         placeholderTextColor={Colors[theme]['fadedText']}
                         keyboardType="numeric"
                         maxLength={3}
@@ -100,6 +105,9 @@ export default function BroadcastPanel() {
                 <Pressable
                     key="all"
                     style={[styles.verseBubble, styles.topVerseBubble, selectedVerses[0] === -2 && styles.selectedVerseBubble]}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selectedVerses[0] === -2 }}
+                    testID="song-broadcast-verse-all"
                     onPress={() => {
                         Keyboard.dismiss();
                         if (selectedVerses[0] === -2) {
@@ -110,7 +118,7 @@ export default function BroadcastPanel() {
                     }}
                 >
                     <Text style={styles.verseText}>
-                        All Verses
+                        {i18n.t('allVerses')}
                     </Text>
                 </Pressable>
                 <View style={styles.verseGrid}>
@@ -118,6 +126,9 @@ export default function BroadcastPanel() {
                         <Pressable
                             key={i + 1}
                             style={[styles.verseBubble, selectedVerses.includes(i + 1) && styles.selectedVerseBubble]}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: selectedVerses.includes(i + 1) }}
+                            testID={`song-broadcast-verse-${i + 1}`}
                             onPress={() => {
                                 Keyboard.dismiss();
                                 let verses = selectedVerses;
@@ -139,6 +150,8 @@ export default function BroadcastPanel() {
 
                 <TouchableOpacity
                     style={[styles.sendButton, isHorizontal && styles.sendButtonHorizontal]}
+                    accessibilityRole="button"
+                    testID="song-broadcast-send-button"
                     onPress={() => {
                         Keyboard.dismiss();
                         broadcast_song_number();

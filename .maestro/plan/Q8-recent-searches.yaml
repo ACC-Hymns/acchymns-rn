@@ -1,0 +1,54 @@
+appId: com.ChristopherW.acchmns
+name: Q8 Recent searches replay and clear
+tags:
+  - automatable
+  - plan
+  - search
+---
+# test_plan Q8. A submitted query shows up under Recent Searches once the box is empty.
+# Tapping it replays the same results, and Clear History empties it for good (checked
+# again after a relaunch).
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/search-for.yaml
+    env:
+      QUERY: "cross"
+- extendedWaitUntil:
+    visible:
+      id: "song-result-.*"
+    timeout: 30000
+- tapOn:
+    id: "search-clear-button"
+- extendedWaitUntil:
+    visible:
+      id: "search-history-item-cross"
+    timeout: 10000
+- tapOn:
+    id: "search-history-item-cross"
+- extendedWaitUntil:
+    visible:
+      id: "song-result-.*"
+    timeout: 30000
+# The replayed "cross" results start with other titles. Scroll until the one the plan names.
+- scrollUntilVisible:
+    element: ".*The Old Rugged Cross.*"
+    direction: DOWN
+    timeout: 40000
+    visibilityPercentage: 40
+- scrollUntilVisible:
+    element:
+      id: "search-clear-button"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "search-clear-button"
+- tapOn:
+    id: "search-history-clear-button"
+- tapOn: "Clear All"
+- assertNotVisible:
+    id: "search-history-item-cross"
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "tab-search"
+- assertNotVisible:
+    id: "search-history-item-cross"

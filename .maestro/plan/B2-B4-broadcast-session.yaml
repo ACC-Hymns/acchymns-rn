@@ -1,0 +1,38 @@
+appId: com.ChristopherW.acchmns
+name: B2 B4 Broadcast session survives relaunch and log out
+tags:
+  - automatable
+  - plan
+  - broadcast
+onFlowComplete:
+  - runFlow: ../subflows/sign-out-broadcast.yaml
+---
+# test_plan B2 and B4. The test PIN 1600 signs in. A relaunch lands on options, not the
+# PIN pad. Log out brings the PIN pad back, including after another relaunch.
+# Nothing is sent to a sign.
+- runFlow: ../subflows/launch.yaml
+- runFlow: ../subflows/sign-in-broadcast.yaml
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-settings-row.yaml
+    env:
+      ROW: "settings-broadcast-row"
+- assertVisible:
+    id: "broadcast-options-log-out"
+- assertNotVisible:
+    id: "pin-dots"
+- tapOn:
+    id: "broadcast-options-log-out"
+- extendedWaitUntil:
+    visible:
+      id: "pin-dots"
+    timeout: 15000
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-settings-row.yaml
+    env:
+      ROW: "settings-broadcast-row"
+- assertVisible:
+    id: "pin-dots"
+- assertNotVisible:
+    id: "broadcast-options-log-out"

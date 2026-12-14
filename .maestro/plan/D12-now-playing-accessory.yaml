@@ -1,0 +1,73 @@
+appId: com.ChristopherW.acchmns
+name: D12 Now playing accessory
+tags:
+  - automatable
+  - plan
+  - song
+  - flags
+onFlowComplete:
+  - runFlow: ../subflows/reset-flags.yaml
+---
+# test_plan D12. bottom-accessory forced on. iOS 26 shows the accessory after piano
+# starts and the song is left; play/pause and the open action hit the same song.
+# Android has no accessory and must still play from the song. iPad rotation is manual.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/set-flag.yaml
+    env:
+      FLAG: "bottom-accessory"
+      MODE: "on"
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- runFlow: ../subflows/open-music-sheet.yaml
+- tapOn: "Piano"
+- tapOn:
+    id: "music-sheet-piano-play-button"
+- extendedWaitUntil:
+    visible:
+      id: "music-sheet-piano-play-button"
+      text: "Pause"
+    timeout: 20000
+- runFlow: ../subflows/close-music-sheet.yaml
+# The song screen is outside the tab bar. Back returns to the tabs without
+# killing playback the way a relaunch would.
+- runFlow: ../subflows/go-back.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "now-playing-accessory"
+          timeout: 15000
+      - tapOn:
+          id: "now-playing-toggle-button"
+      - tapOn:
+          id: "now-playing-open-song"
+      # Opening the accessory brings the song back with the piano sheet over it,
+      # so the song id is not in the tree until the sheet is dismissed.
+      - extendedWaitUntil:
+          visible:
+            id: "music-sheet-piano-play-button"
+          timeout: 15000
+      - runFlow: ../subflows/close-music-sheet.yaml
+      - assertVisible:
+          id: "song-screen-GH-1"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertNotVisible:
+          id: "now-playing-accessory"
+      - runFlow:
+          file: ../subflows/open-song.yaml
+          env:
+            BOOK: GH
+            NUMBER: "1"
+      - runFlow: ../subflows/open-music-sheet.yaml
+      - assertVisible:
+          id: "music-sheet-piano-play-button"

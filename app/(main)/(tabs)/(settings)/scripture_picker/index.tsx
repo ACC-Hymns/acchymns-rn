@@ -50,6 +50,7 @@ export default function ScripturePickerBooksScreen() {
                 keyExtractor={(row, index) => row.map((book) => book.name).join('-') || `row-${index}`}
                 renderSectionHeader={({ section: { title } }) => (
                     <Text
+                        accessibilityRole="header"
                         style={[
                             styles.sectionHeader,
                             title === 'OLD TESTAMENT' && styles.sectionHeaderFirst,
@@ -63,6 +64,8 @@ export default function ScripturePickerBooksScreen() {
                         {row.map((book) => (
                             <TouchableOpacity
                                 key={book.name}
+                                accessibilityRole="button"
+                                testID={`scripture-book-${book.name}`}
                                 style={[styles.bookTile, bookTileStyle]}
                                 onPress={() => {
                                     push({

@@ -23,7 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import StyledText from '@/components/StyledText';
 import { isIOS26DesignEnabled } from '@/constants/iosDesign';
-import { useEcampDisplayState } from '@/hooks/useEcampDisplayState';
+import { useEcampDisplayState, type EcampSongRoute } from '@/hooks/useEcampDisplayState';
 import { useI18n } from '@/hooks/useI18n';
 import { useTabBarMediaAccessoryVisible } from '@/hooks/useTabBarMediaAccessoryVisible';
 import {
@@ -38,37 +38,27 @@ import {
     EcampSingingBannerStaticViewButton,
 } from '@/components/EcampSingingBannerCard';
 
-export default function EcampSingingBanner() {
-    const i18n = useI18n();
-    const pathname = usePathname();
-    const insets = useSafeAreaInsets();
-    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-    const isOpeningSongRef = useRef(false);
-    const tabBarMediaAccessoryVisible = useTabBarMediaAccessoryVisible();
-    const {
-        display,
-        displayKey,
-        songKey,
-        hymnalLabel,
-        songRoute,
-        hidden,
-        dismissBanner,
-    } = useEcampDisplayState();
-    const translateY = useSharedValue(0);
-    const liquidGlassCapable = useMemo(
-        () => isIOS26DesignEnabled()
-            && isLiquidGlassAvailable()
-            && isGlassEffectAPIAvailable(),
-        [],
-    );
+type EcampSingingBannerViewButtonProps = {
+    liquidGlassCapable: boolean;
+    isVisible: boolean;
+    songRoute: EcampSongRoute;
+    label: string;
+    onPress: () => void;
+    onDismiss: () => void;
+    dismissLabel: string;
+};
+
+function EcampSingingBannerViewButton({
+    liquidGlassCapable,
+    isVisible,
+    songRoute,
+    label,
+    onPress,
+    onDismiss,
+    dismissLabel,
+}: EcampSingingBannerViewButtonProps) {
     const [useLiquidGlass, setUseLiquidGlass] = useState(liquidGlassCapable);
     const glassLayoutConfirmedRef = useRef(false);
-    const isVisible = Boolean(display) && !hidden;
-
-    useEffect(() => {
-        setUseLiquidGlass(liquidGlassCapable);
-        glassLayoutConfirmedRef.current = false;
-    }, [liquidGlassCapable, displayKey]);
 
     useEffect(() => {
         if (!liquidGlassCapable) {
@@ -87,7 +77,7 @@ export default function EcampSingingBanner() {
         return () => {
             cancelled = true;
         };
-    }, [liquidGlassCapable, displayKey]);
+    }, [liquidGlassCapable]);
 
     const requestLiquidGlassFallback = useCallback(() => {
         setUseLiquidGlass(false);
@@ -112,11 +102,79 @@ export default function EcampSingingBanner() {
         }, 400);
 
         return () => clearTimeout(timeout);
-    }, [useLiquidGlass, isVisible, displayKey, songRoute, requestLiquidGlassFallback]);
+    }, [useLiquidGlass, isVisible, songRoute, requestLiquidGlassFallback]);
+
+    if (useLiquidGlass) {
+        return (
+            <GlassView
+                isInteractive
+                onLayout={handleGlassButtonLayout}
+                style={styles.liquidGlassButton}
+                glassEffectStyle={
+                    {
+                        style: 'clear',
+                        animate: true,
+                        animationDuration: 0.3,
+                    }
+                }>
+                <Pressable
+                    onPress={onPress}
+                    style={({ pressed }) => [
+                        styles.glassButtonInner,
+                        pressed && styles.glassButtonPressed,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    testID="ecamp-banner-view-button"
+                    accessibilityActions={[{ name: 'dismiss', label: dismissLabel }]}
+                    onAccessibilityAction={(event) => {
+                        if (event.nativeEvent.actionName === 'dismiss') {
+                            onDismiss();
+                        }
+                    }}
+                >
+                    <StyledText
+                        style={styles.buttonText}
+                        numberOfLines={1}
+                    >
+                        {label}
+                    </StyledText>
+                </Pressable>
+            </GlassView>
+        );
+    }
+
+    return <EcampSingingBannerStaticViewButton onPress={onPress} onDismiss={onDismiss} />;
+}
+
+export default function EcampSingingBanner() {
+    const i18n = useI18n();
+    const pathname = usePathname();
+    const insets = useSafeAreaInsets();
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+    const isOpeningSongRef = useRef(false);
+    const tabBarMediaAccessoryVisible = useTabBarMediaAccessoryVisible();
+    const {
+        display,
+        displayKey,
+        songKey,
+        hymnalLabel,
+        songRoute,
+        hidden,
+        dismissBanner,
+    } = useEcampDisplayState();
+    const translateY = useSharedValue(0);
+    const liquidGlassCapable = useMemo(
+        () => isIOS26DesignEnabled()
+            && isLiquidGlassAvailable()
+            && isGlassEffectAPIAvailable(),
+        [],
+    );
+    const isVisible = Boolean(display) && !hidden;
 
     useEffect(() => {
         if (isVisible) {
-            translateY.value = 0;
+            translateY.set(0);
         }
     }, [songKey, isVisible, translateY]);
 
@@ -131,7 +189,7 @@ export default function EcampSingingBanner() {
         .onUpdate((event) => {
             'worklet';
             if (event.translationY > 0) {
-                translateY.value = event.translationY;
+                translateY.set(event.translationY);
             }
         })
         .onEnd((event) => {
@@ -141,7 +199,7 @@ export default function EcampSingingBanner() {
 
             if (shouldDismiss) {
                 scheduleOnRN(Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Light);
-                translateY.value = withTiming(
+                translateY.set(withTiming(
                     ECAMP_BANNER_DISMISS_OFFSET,
                     { duration: 180 },
                     (finished) => {
@@ -149,11 +207,11 @@ export default function EcampSingingBanner() {
                             scheduleOnRN(finishDismiss);
                         }
                     },
-                );
+                ));
                 return;
             }
 
-            translateY.value = withSpring(0, { damping: 20, stiffness: 300 });
+            translateY.set(withSpring(0, { damping: 20, stiffness: 300 }));
         }), [finishDismiss, isVisible, translateY]);
 
     const dragAnimatedStyle = useAnimatedStyle(() => ({
@@ -195,44 +253,6 @@ export default function EcampSingingBanner() {
         }, 400);
     }
 
-    function renderViewButton() {
-        const label = i18n.t('viewCurrentSong');
-
-        if (useLiquidGlass) {
-            return (
-                <GlassView
-                    key={displayKey}
-                    isInteractive
-                    onLayout={handleGlassButtonLayout}
-                    style={styles.liquidGlassButton}
-                    glassEffectStyle={
-                    {
-                        style: 'clear',
-                        animate: true,
-                        animationDuration: 0.3,
-                    }
-                }>
-                    <Pressable
-                        onPress={openSong}
-                        style={({ pressed }) => [
-                            styles.glassButtonInner,
-                            pressed && styles.glassButtonPressed,
-                        ]}
-                    >
-                        <StyledText
-                            style={styles.buttonText}
-                            numberOfLines={1}
-                        >
-                            {label}
-                        </StyledText>
-                    </Pressable>
-                </GlassView>
-            );
-        }
-
-        return <EcampSingingBannerStaticViewButton onPress={openSong} />;
-    }
-
     if (!display) {
         return null;
     }
@@ -243,6 +263,7 @@ export default function EcampSingingBanner() {
             accessibilityElementsHidden={!isVisible}
             importantForAccessibility={isVisible ? 'auto' : 'no-hide-descendants'}
             collapsable={false}
+            testID="ecamp-banner"
             style={[
                 styles.outer,
                 isLandscape && styles.outerLandscape,
@@ -261,7 +282,18 @@ export default function EcampSingingBanner() {
                     <EcampSingingBannerCard
                         songNumber={display.songNumber}
                         hymnalLabel={hymnalLabel}
-                        viewButton={songRoute ? renderViewButton() : null}
+                        viewButton={songRoute ? (
+                            <EcampSingingBannerViewButton
+                                key={displayKey}
+                                liquidGlassCapable={liquidGlassCapable}
+                                isVisible={isVisible}
+                                songRoute={songRoute}
+                                label={i18n.t('viewCurrentSong')}
+                                onPress={openSong}
+                                onDismiss={finishDismiss}
+                                dismissLabel={i18n.t('close')}
+                            />
+                        ) : null}
                     />
                 </Animated.View>
             </GestureDetector>

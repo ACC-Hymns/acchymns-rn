@@ -20,7 +20,7 @@
       },
       "android": {
         "buildType": "apk",
-        "ndk": "26.1.10909125"
+        "ndk": "29.0.14206865"
       },
       "channel": "development"
     },
@@ -38,7 +38,7 @@
       },
       "android": {
         "buildType": "app-bundle",
-        "ndk": "26.1.10909125"
+        "ndk": "29.0.14206865"
       },
       "channel": "production"
     }

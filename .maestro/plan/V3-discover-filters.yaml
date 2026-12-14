@@ -1,0 +1,48 @@
+appId: com.ChristopherW.acchmns
+name: V3 Discover filters select and reset
+tags:
+  - automatable
+  - plan
+  - discover
+  - flags
+onFlowComplete:
+  - runFlow: ../subflows/reset-flags.yaml
+---
+# test_plan V3. Filters can select Gospel Hymns and reset that selection. Submitting a
+# prompt and comparing the result list needs the discover API, so the result-limiting
+# check stays manual (see manual-only.yaml, V2).
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/set-flag.yaml
+    env:
+      FLAG: "discover-page"
+      MODE: "on"
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "tab-discover"
+- tapOn:
+    id: "discover-filters-button"
+- extendedWaitUntil:
+    visible:
+      id: "filter-hymnal-GH"
+    timeout: 10000
+- tapOn:
+    id: "filter-hymnal-GH"
+# The row's checked state is in its value ("checkbox, checked"), not the checked property.
+- assertVisible:
+    id: "filter-hymnal-GH"
+    text: ".*checked"
+- tapOn:
+    id: "filters-apply-button"
+- tapOn:
+    id: "discover-filters-button"
+- assertVisible:
+    id: "filter-hymnal-GH"
+    text: ".*checked"
+- tapOn:
+    id: "filters-reset-button"
+- assertVisible:
+    id: "filter-hymnal-GH"
+    text: ".*unchecked"
+- tapOn:
+    id: "filters-apply-button"

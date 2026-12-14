@@ -1,11 +1,10 @@
-import { InteractionManager, Platform, TouchableOpacity } from 'react-native'
+import { Platform, TouchableOpacity } from 'react-native'
 import * as DropdownMenu from 'zeego/dropdown-menu'
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import * as SwiftUI from '@expo/ui/swift-ui';
-import { RNHostView } from '@expo/ui/swift-ui';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { useDisplayMoreMenu } from '@/hooks/useDisplayMoreMenu';
+import { IosDisplayMoreMenu } from '@/components/IosDisplayMoreMenu';
 
 interface DisplayMoreMenuProps {
     bookId: string;
@@ -23,7 +22,6 @@ export function DisplayMoreMenu({
     const theme = useColorScheme() ?? 'light';
     const {
         i18n,
-        isBookmarked,
         nativeMenuKey,
         menuInstanceId,
         toggleBookmark,
@@ -39,36 +37,17 @@ export function DisplayMoreMenu({
     return (
         <>
             {Platform.OS === 'ios' ? (
-                <SwiftUI.Host key={nativeMenuKey} matchContents>
-                    <SwiftUI.Menu
-                        label={
-                            <RNHostView matchContents>
-                                <Ionicons
-                                    name="ellipsis-horizontal"
-                                    size={24}
-                                    color={iconColor}
-                                />
-                            </RNHostView>
-                        }
-                    >
-                        <SwiftUI.Button
-                            label={bookmarkLabel}
-                            systemImage="bookmark"
-                            onPress={toggleBookmark}
-                        />
-                        <SwiftUI.Button
-                            label="Share"
-                            systemImage="square.and.arrow.up"
-                            onPress={shareSong}
-                        />
-                        <SwiftUI.Button
-                            label={i18n.t('reportIssue')}
-                            systemImage="exclamationmark.bubble"
-                            role="destructive"
-                            onPress={openReportIssueAfterMenuCloses}
-                        />
-                    </SwiftUI.Menu>
-                </SwiftUI.Host>
+                <IosDisplayMoreMenu
+                    nativeMenuKey={nativeMenuKey}
+                    iconColor={iconColor}
+                    bookmarkLabel={bookmarkLabel}
+                    reportIssueLabel={i18n.t('reportIssue')}
+                    shareLabel={i18n.t('share')}
+                    moreOptionsLabel={i18n.t('moreOptions')}
+                    onToggleBookmark={toggleBookmark}
+                    onShare={shareSong}
+                    onReportIssue={openReportIssueAfterMenuCloses}
+                />
             ) : (
                 <DropdownMenu.Root
                     key={nativeMenuKey}
@@ -79,7 +58,13 @@ export function DisplayMoreMenu({
                     }}
                 >
                     <DropdownMenu.Trigger>
-                    <TouchableOpacity onPress={() => { }} hitSlop={10}>
+                    <TouchableOpacity
+                            onPress={() => { }}
+                            hitSlop={10}
+                            accessibilityRole="button"
+                            accessibilityLabel={i18n.t('moreOptions')}
+                            testID="song-more-menu-button"
+                        >
                             <Ionicons
                                 name="ellipsis-horizontal"
                                 size={24}
@@ -100,7 +85,7 @@ export function DisplayMoreMenu({
                             try {
                                 await shareSong();
                             } finally {
-                                InteractionManager.runAfterInteractions(() => {
+                                requestIdleCallback(() => {
                                     bumpNativeMenuKey();
                                 });
                             }

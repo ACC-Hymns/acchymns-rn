@@ -1,0 +1,52 @@
+appId: com.ChristopherW.acchmns
+name: S2 Legacy number grouping
+tags:
+  - automatable
+  - plan
+  - selection
+onFlowComplete:
+  - runFlow: ../subflows/restore-defaults.yaml
+---
+# test_plan S2. Turning Legacy Number Selection on changes how Gospel Hymns groups its
+# numbers, and the choice persists across a relaunch. restore-defaults turns it back off.
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "hymnal-card-GH"
+- extendedWaitUntil:
+    visible:
+      id: "song-range-1"
+    timeout: 20000
+- assertVisible:
+    id: "song-range-1"
+    text: ".*1 - 99.*"
+- runFlow:
+    file: ../subflows/open-settings-row.yaml
+    env:
+      ROW: "settings-preferences-row"
+- assertVisible:
+    id: "preferences-legacy-number-switch"
+    checked: false
+- tapOn:
+    id: "preferences-legacy-number-switch"
+- assertVisible:
+    id: "preferences-legacy-number-switch"
+    checked: true
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "settings-preferences-row"
+- assertVisible:
+    id: "preferences-legacy-number-switch"
+    checked: true
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    id: "hymnal-card-GH"
+- extendedWaitUntil:
+    visible:
+      id: "song-range-1"
+    timeout: 20000
+- takeScreenshot: legacy-grouping-on

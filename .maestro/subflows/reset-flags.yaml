@@ -1,0 +1,16 @@
+appId: com.ChristopherW.acchmns
+---
+# Developer settings -> Reset Feature Flag Overrides, then relaunch so the tab bar rebuilds.
+- runFlow: launch.yaml
+- runFlow:
+    file: open-settings-row.yaml
+    env:
+      ROW: "settings-developer-row"
+- scrollUntilVisible:
+    element:
+      id: "developer-reset-flags-button"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "developer-reset-flags-button"
+- runFlow: launch.yaml

@@ -1,0 +1,26 @@
+appId: com.ChristopherW.acchmns
+---
+# Native back. iOS exposes the stack's back button as BackButton (its label is the
+# previous screen's title). Android uses the system back key.
+# Song screens label the control "Back" and do not expose the stack BackButton id.
+- runFlow:
+    when:
+      platform: iOS
+      visible:
+        id: "BackButton"
+    commands:
+      - tapOn:
+          id: "BackButton"
+- runFlow:
+    when:
+      platform: iOS
+      notVisible:
+        id: "BackButton"
+    commands:
+      - tapOn:
+          text: "^Back$"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back

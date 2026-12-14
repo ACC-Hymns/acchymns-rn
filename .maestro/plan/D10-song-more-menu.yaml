@@ -1,0 +1,52 @@
+appId: com.ChristopherW.acchmns
+name: D10 Song menu - bookmark, share, report
+tags:
+  - automatable
+  - plan
+  - song
+  - bookmarks
+onFlowComplete:
+  - runFlow: ../subflows/remove-all-bookmarks.yaml
+---
+# test_plan D10. The song menu's Save as Bookmark puts GH 1 on the Bookmarks tab, the menu
+# then offers Remove Bookmark, Share opens the system share sheet, and Report Issue opens
+# its prompt (Cancel closes it without sending). The menu closes and reopens each time.
+# The shared URL is https://acchymns.app/display/GH/1; the share sheet's text is asserted
+# loosely because iOS and Android render it differently.
+- runFlow: ../subflows/launch.yaml
+- runFlow: ../subflows/remove-all-bookmarks.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- tapOn: "More options"
+- tapOn: "Save as Bookmark"
+- tapOn: "More options"
+- assertVisible: "Remove Bookmark"
+- tapOn: "Share"
+- extendedWaitUntil:
+    visible: ".*acchymns.app.*"
+    timeout: 10000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The share sheet has no "Close" label. Tapping outside it dismisses the popover.
+      - tapOn:
+          id: "PopoverDismissRegion"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- tapOn: "More options"
+- tapOn: "Report Issue"
+- assertVisible: "Cancel"
+- tapOn: "Cancel"
+- runFlow:
+    file: ../subflows/launch.yaml
+- tapOn:
+    id: "tab-bookmarks"
+- assertVisible:
+    id: "bookmark-row-GH-1"

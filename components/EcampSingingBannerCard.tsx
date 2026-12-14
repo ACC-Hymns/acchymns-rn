@@ -14,7 +14,14 @@ type EcampSingingBannerCardProps = {
     viewButton?: React.ReactNode;
 };
 
-export function EcampSingingBannerStaticViewButton({ onPress }: { onPress?: () => void }) {
+export function EcampSingingBannerStaticViewButton({
+    onPress,
+    onDismiss,
+}: {
+    onPress?: () => void;
+    /** Screen-reader alternative to the drag-to-dismiss gesture. */
+    onDismiss?: () => void;
+}) {
     const i18n = useI18n();
     const label = i18n.t('viewCurrentSong');
 
@@ -26,6 +33,15 @@ export function EcampSingingBannerStaticViewButton({ onPress }: { onPress?: () =
                     styles.button,
                     pressed && styles.buttonPressed,
                 ]}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                testID="ecamp-banner-view-button"
+                accessibilityActions={onDismiss ? [{ name: 'dismiss', label: i18n.t('close') }] : undefined}
+                onAccessibilityAction={(event) => {
+                    if (event.nativeEvent.actionName === 'dismiss') {
+                        onDismiss?.();
+                    }
+                }}
             >
                 <StyledText style={styles.buttonText} numberOfLines={1}>
                     {label}
@@ -57,6 +73,7 @@ export function EcampSingingBannerCard({
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.card}
+            testID="ecamp-banner-card"
         >
             <View style={styles.content} collapsable={false}>
                 <View style={styles.textBlock} collapsable={false}>

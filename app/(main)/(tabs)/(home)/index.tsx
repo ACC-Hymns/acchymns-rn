@@ -4,45 +4,23 @@ import { Colors } from '@/constants/Colors';
 import { HymnalContext } from '@/constants/context';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useRouter } from 'expo-router';
-import { useCallback, useContext, useEffect, useState, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated as RNAnimated, View, StyleSheet, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import React from 'react';
 import { useI18n } from '@/hooks/useI18n';
 import StyledText from '@/components/StyledText';
 import type { SortableGridRenderItem } from 'react-native-sortables';
 import Sortable from 'react-native-sortables';
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import { Animated as RNAnimated } from 'react-native';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import HymnalUpdateBadge from '@/components/HymnalUpdateBadge';
 import { useAppFeatureFlag, isFeatureFlagEnabled } from '@/hooks/useAppFeatureFlag';
 import { useEcampBannerScrollContentInset } from '@/hooks/useEcampBannerScrollContentInset';
-
-function parseStoredOrder(raw: string | null): { order: string[]; isValid: boolean } {
-    if (!raw) {
-        return { order: [], isValid: true };
-    }
-
-    try {
-        const parsed: unknown = JSON.parse(raw);
-        if (!Array.isArray(parsed) || parsed.some((item) => typeof item !== 'string')) {
-            return { order: [], isValid: false };
-        }
-        return { order: [...new Set(parsed)], isValid: true };
-    } catch {
-        return { order: [], isValid: false };
-    }
-}
-
-function reconcileOrder(savedOrder: string[], currentKeys: string[]): string[] {
-    const currentKeySet = new Set(currentKeys);
-    const normalizedSaved = [...new Set(savedOrder)].filter((key) => currentKeySet.has(key));
-    const missingKeys = currentKeys.filter((key) => !normalizedSaved.includes(key));
-    return [...normalizedSaved, ...missingKeys];
-}
+import { reconcileHymnalOrder } from '@/scripts/hymnalSort';
+import { updateHymnalSortOrderCache, useHymnalSortOrder } from '@/hooks/useHymnalSortOrder';
+import { useQueryClient } from '@tanstack/react-query';
+import { useHymnalUpdates } from '@/hooks/useHymnalUpdates';
 
 export default function HomeScreen() {
 
@@ -54,119 +32,71 @@ export default function HomeScreen() {
     const i18n = useI18n();
     const hymnalCoverImagesEnabled = isFeatureFlagEnabled(useAppFeatureFlag('hymnal-cover-images'));
     const addHymnalBottomInset = useEcampBannerScrollContentInset(30);
+    const { data: hymnalUpdates } = useHymnalUpdates();
+    const hymnalUpdateCount = hymnalUpdates?.outdatedHymnals.length ?? 0;
+    const addHymnalLabel = hymnalUpdateCount > 0
+        ? `${i18n.t('addHymnal')}, ${i18n.t('updatesAvailable')}: ${hymnalUpdateCount}`
+        : i18n.t('addHymnal');
 
     // before rendering, check if the user has any books
     // if not, push the user to the hymnal importer
 
 
-    const [sortOrder, setSortOrder] = useState<string[]>([]);
-    const [isInitialLoad, setIsInitialLoad] = useState(true);
-    const [canPersistOrder, setCanPersistOrder] = useState(false);
-    const HYMNAL_SORT_KEY = 'hymnal_sort_order';
+    const queryClient = useQueryClient();
+    const sortOrderQuery = useHymnalSortOrder();
+    const isInitialLoad = sortOrderQuery.isLoading;
     const bookKeys = useMemo(() => Object.keys(context?.BOOK_DATA ?? {}), [context?.BOOK_DATA]);
-
-    const saveOrder = async (order: string[]) => {
-        try {
-            await AsyncStorage.setItem(HYMNAL_SORT_KEY, JSON.stringify(order));
-        } catch (error) {
-            console.error("Error saving sort order:", error);
-        }
-    };
-    const loadOrder = async () => {
-        try {
-            const stored = await AsyncStorage.getItem(HYMNAL_SORT_KEY);
-            return parseStoredOrder(stored);
-        } catch (error) {
-            console.error("Error loading sort order:", error);
-            return { order: [], isValid: false };
-        }
-    };
+    const displayedOrder = useMemo(
+        () => reconcileHymnalOrder(sortOrderQuery.data?.order ?? [], bookKeys),
+        [sortOrderQuery.data?.order, bookKeys],
+    );
+    const persistedInvalidRef = useRef(false);
 
     useEffect(() => {
-        if (!context?.BOOK_DATA || !isInitialLoad) {
-            return;
-        }
-
-        let cancelled = false;
-        const loadInitialData = async () => {
-            const { order, isValid } = await loadOrder();
-            if (cancelled) {
-                return;
-            }
-            setSortOrder(reconcileOrder(order, bookKeys));
-            setCanPersistOrder(isValid);
-            setIsInitialLoad(false);
-        };
-        loadInitialData();
-        return () => {
-            cancelled = true;
-        };
-    }, [context?.BOOK_DATA, isInitialLoad, bookKeys]);
-
-    // Update sortOrder when BOOK_DATA changes to remove deleted items
-    useEffect(() => {
-        if (!context?.BOOK_DATA || isInitialLoad) return;
-
-        const reconciledOrder = reconcileOrder(sortOrder, bookKeys);
         if (
-            reconciledOrder.length !== sortOrder.length ||
-            reconciledOrder.some((key, index) => key !== sortOrder[index])
+            persistedInvalidRef.current ||
+            !sortOrderQuery.data ||
+            sortOrderQuery.data.isValid ||
+            bookKeys.length === 0
         ) {
-            setSortOrder(reconciledOrder);
-            setCanPersistOrder(true);
-        }
-    }, [context?.BOOK_DATA, isInitialLoad, sortOrder, bookKeys]);
-
-    useEffect(() => {
-        if (isInitialLoad || !canPersistOrder) {
             return;
         }
+        persistedInvalidRef.current = true;
+        const reconciled = reconcileHymnalOrder(sortOrderQuery.data.order, bookKeys);
+        void updateHymnalSortOrderCache(queryClient, reconciled);
+    }, [sortOrderQuery.data, bookKeys, queryClient]);
 
-        if (sortOrder.length === 0 && bookKeys.length > 0) {
-            return;
-        }
-
-        const save = async () => {
-            await saveOrder(sortOrder)
-        }
-        save();
-    }, [sortOrder, isInitialLoad, canPersistOrder, bookKeys.length])
-
-
-    const HymnalItem: React.FC<{ item: string }> = ({ item }) => {
-
-        if (!context?.BOOK_DATA?.[item]) {
-            return null;
-        }
-
-        return (
-            <View style={{ marginBottom: 15 }}>
-                <GradientButton
-                    onPress={() => router.push(`/selection/${item}`)}
-                    key={item}
-                    title={context?.BOOK_DATA?.[item].name.medium || ""}
-                    primaryColor={context?.BOOK_DATA?.[item].primaryColor || ""}
-                    secondaryColor={context?.BOOK_DATA?.[item].secondaryColor || ""}
-                    coverImageUrl={hymnalCoverImagesEnabled ? getHymnalCoverUrl(item) : undefined}
-                />
-            </View>
-        )
-    };
 
     const renderItem = useCallback<SortableGridRenderItem<string>>(
-        ({ item }) => (
-            <HymnalItem item={item} />
-        ),
+        ({ item }) => {
+            if (!context?.BOOK_DATA?.[item]) {
+                return null;
+            }
+
+            return (
+                <View style={{ marginBottom: 15 }}>
+                    <GradientButton
+                        onPress={() => router.push(`/selection/${item}`)}
+                        key={item}
+                        testID={`hymnal-card-${item}`}
+                        title={context?.BOOK_DATA?.[item].name.medium || ""}
+                        primaryColor={context?.BOOK_DATA?.[item].primaryColor || ""}
+                        secondaryColor={context?.BOOK_DATA?.[item].secondaryColor || ""}
+                        coverImageUrl={hymnalCoverImagesEnabled ? getHymnalCoverUrl(item) : undefined}
+                    />
+                </View>
+            );
+        },
         [context?.BOOK_DATA, router, hymnalCoverImagesEnabled]
     );
 
     // Filter and memoize the data to only include items that exist in BOOK_DATA
     const gridData = useMemo(() => {
-        if (!context?.BOOK_DATA || sortOrder.length === 0) {
+        if (!context?.BOOK_DATA || displayedOrder.length === 0) {
             return [];
         }
-        return sortOrder.filter((key) => context?.BOOK_DATA[key]);
-    }, [sortOrder, context?.BOOK_DATA]);
+        return displayedOrder.filter((key) => context?.BOOK_DATA[key]);
+    }, [displayedOrder, context?.BOOK_DATA]);
 
     function haptic() {
         'worklet';
@@ -176,7 +106,7 @@ export default function HomeScreen() {
     const scrollableRef = useAnimatedRef<Animated.ScrollView>();
 
     // Loading skeleton animation
-    const skeletonOpacity = React.useRef(new RNAnimated.Value(0.3)).current;
+    const [skeletonOpacity] = useState(() => new RNAnimated.Value(0.3));
 
     React.useEffect(() => {
         if (isInitialLoad) {
@@ -197,7 +127,7 @@ export default function HomeScreen() {
             pulseAnimation.start();
             return () => pulseAnimation.stop();
         }
-    }, [isInitialLoad]);
+    }, [isInitialLoad, skeletonOpacity]);
 
 
     return (
@@ -206,12 +136,13 @@ export default function HomeScreen() {
                 style={styles.scrollView}
                 contentInsetAdjustmentBehavior='always'
                 ref={scrollableRef}
+                testID="home-scroll-view"
             >
                 <View style={styles.titleContainer}>
-                    <StyledText style={styles.textStyle}>{i18n.t('home')}</StyledText>
+                    <StyledText style={styles.textStyle} accessibilityRole="header" testID="home-title">{i18n.t('home')}</StyledText>
                 </View>
                 {isInitialLoad ? (
-                    <View>
+                    <View testID="home-loading-skeleton" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                         {[1, 2, 3, 4].map((index) => (
                             <RNAnimated.View
                                 key={index}
@@ -226,7 +157,7 @@ export default function HomeScreen() {
                         ))}
                     </View>
                 ) : gridData.length === 0 ? (
-                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 20 }}>
+                    <View testID="home-empty-state" style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 20 }}>
                         <StyledText style={styles.fadedText}>{i18n.t('noHymnals')}</StyledText>
                         <View style={{ height: 5 }} />
                         <StyledText style={styles.descriptionText}>{i18n.t('addHymnalSubtitle')}</StyledText>
@@ -244,8 +175,7 @@ export default function HomeScreen() {
                         onOrderChange={haptic}
                         onDragStart={haptic}
                         onDragEnd={({ data }) => {
-                            setSortOrder(data);
-                            setCanPersistOrder(true);
+                            void updateHymnalSortOrderCache(queryClient, data);
                         }}
                     />
                 )}
@@ -253,6 +183,9 @@ export default function HomeScreen() {
                     <TouchableOpacity
                         onPress={() => router.push('/hymnal_importer')}
                         style={{ position: 'relative' }}
+                        accessibilityRole="button"
+                        accessibilityLabel={addHymnalLabel}
+                        testID="add-hymnal-button"
                     >
                         <Ionicons
                             name="add-circle-outline"

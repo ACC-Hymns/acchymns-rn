@@ -1,0 +1,11 @@
+appId: com.ChristopherW.acchmns
+name: Discover prompt race
+tags:
+  - bug
+  - not-automatable
+---
+# Discover is behind the discover-page feature flag and is not a tab unless
+# that flag is on. The race also needs two overlapping requests.
+- runFlow: ../subflows/launch.yaml
+- assertNotVisible: "Discover"
+- takeScreenshot: tabs-without-discover

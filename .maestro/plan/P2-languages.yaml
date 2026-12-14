@@ -1,0 +1,84 @@
+appId: com.ChristopherW.acchmns
+name: P2 Each language translates the chrome
+tags:
+  - automatable
+  - plan
+  - settings
+  - language
+onFlowComplete:
+  - runFlow: ../subflows/restore-defaults.yaml
+---
+# test_plan P2. Each supported language changes the Settings title. Japanese and Serbian
+# are included so tab and settings chrome have to render those scripts. Song titles stay
+# in the hymnal's language: GH 1 still opens under the Japanese UI.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG_CODE: "es"
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: "settings-title"
+    text: "Configuración"
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG_CODE: "fr"
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: "settings-title"
+    text: "Paramètres"
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG_CODE: "de"
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: "settings-title"
+    text: "Einstellungen"
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG_CODE: "pt"
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: "settings-title"
+    text: "Preferências"
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG_CODE: "hu"
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: "settings-title"
+    text: "Beállítások"
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG_CODE: "sr"
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: "settings-title"
+    text: "Postavke"
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG_CODE: "ja"
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: "settings-title"
+    text: "設定"
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- assertVisible:
+    id: "song-screen-GH-1"

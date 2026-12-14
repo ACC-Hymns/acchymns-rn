@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, createContext } from 'react';
 import {
-    clearPreferences,
     FeatureFlagOverrides,
     INITIAL_PREFERENCES,
     loadPreferences,
     PreferenceKey,
+    preferencesAfterReset,
     PreferencesState,
     savePreferences,
 } from '@/scripts/preferences';
@@ -12,36 +12,59 @@ import {
 export function usePreferences() {
     const [preferences, setPreferences] = useState<PreferencesState>(INITIAL_PREFERENCES);
     const [isLoaded, setIsLoaded] = useState(false);
+    const preferencesRef = useRef(preferences);
+    const saveChainRef = useRef<Promise<void>>(Promise.resolve());
 
-    useEffect(() => {
-        loadPreferences()
-            .then(setPreferences)
-            .catch((error) => console.error('Error loading preferences:', error))
-            .finally(() => setIsLoaded(true));
+    const enqueueSave = useCallback((task: () => Promise<void>) => {
+        const run = saveChainRef.current.then(task, task);
+        saveChainRef.current = run.then(() => undefined, () => undefined);
+        return run;
     }, []);
 
-    useEffect(() => {
-        if (!isLoaded) {
-            return;
-        }
-
-        savePreferences(preferences).catch((error) =>
+    const persistPreferences = useCallback((next: PreferencesState) => {
+        preferencesRef.current = next;
+        setPreferences(next);
+        enqueueSave(() => savePreferences(next)).catch((error) =>
             console.error('Error saving preferences:', error),
         );
-    }, [preferences, isLoaded]);
+    }, [enqueueSave]);
 
-    const setPreference = useCallback(<K extends PreferenceKey>(key: K, value: PreferencesState[K]) => {
-        setPreferences((current) => ({ ...current, [key]: value }));
+    useEffect(() => {
+        let cancelled = false;
+        loadPreferences()
+            .then((loaded) => {
+                if (cancelled) {
+                    return;
+                }
+                preferencesRef.current = loaded;
+                setPreferences(loaded);
+            })
+            .catch((error) => console.error('Error loading preferences:', error))
+            .finally(() => {
+                if (!cancelled) {
+                    setIsLoaded(true);
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
+    const setPreference = useCallback(<K extends PreferenceKey>(key: K, value: PreferencesState[K]) => {
+        persistPreferences({ ...preferencesRef.current, [key]: value });
+    }, [persistPreferences]);
+
     const resetPreferences = useCallback(async () => {
+        const next = preferencesAfterReset(preferencesRef.current);
+        preferencesRef.current = next;
+        setPreferences(next);
         try {
-            await clearPreferences();
-            setPreferences(INITIAL_PREFERENCES);
+            await enqueueSave(() => savePreferences(next));
         } catch (error) {
             console.error('Error resetting preferences:', error);
         }
-    }, []);
+    }, [enqueueSave]);
 
     const setFeatureIntroSeenVersion = useCallback(
         (value: string | null) => setPreference('featureIntroSeenVersion', value),
@@ -100,25 +123,23 @@ export function usePreferences() {
         [setPreference],
     );
     const setFeatureFlagOverride = useCallback((flagKey: string, value: boolean | null) => {
-        setPreferences((current) => {
-            const nextOverrides: FeatureFlagOverrides = { ...(current.featureFlagOverrides ?? {}) };
-            if (value === null) {
-                delete nextOverrides[flagKey];
-            } else {
-                nextOverrides[flagKey] = value;
-            }
+        const nextOverrides: FeatureFlagOverrides = { ...(preferencesRef.current.featureFlagOverrides ?? {}) };
+        if (value === null) {
+            delete nextOverrides[flagKey];
+        } else {
+            nextOverrides[flagKey] = value;
+        }
 
-            return {
-                ...current,
-                featureFlagOverrides: Object.keys(nextOverrides).length > 0 ? nextOverrides : null,
-            };
+        persistPreferences({
+            ...preferencesRef.current,
+            featureFlagOverrides: Object.keys(nextOverrides).length > 0 ? nextOverrides : null,
         });
-    }, []);
+    }, [persistPreferences]);
     const clearFeatureFlagOverrides = useCallback(() => {
         setPreference('featureFlagOverrides', null);
     }, [setPreference]);
 
-    return {
+    return useMemo(() => ({
         ...preferences,
         isPreferencesLoaded: isLoaded,
         setFeatureIntroSeenVersion,
@@ -138,5 +159,27 @@ export function usePreferences() {
         setFeatureFlagOverride,
         clearFeatureFlagOverrides,
         resetPreferences,
-    };
+    }), [
+        preferences,
+        isLoaded,
+        setFeatureIntroSeenVersion,
+        setDiscoverPageVisited,
+        setLegacyNumberGrouping,
+        setLanguageOverride,
+        setPostHogOptedIn,
+        setThemeOverride,
+        setInvertSheetMusic,
+        setBroadcastingToken,
+        setBroadcastingChurch,
+        setHymnSignHost,
+        setHymnSignPort,
+        setHymnalReleaseTag,
+        setRecommendedHymnBannerEnabled,
+        setDeveloperMode,
+        setFeatureFlagOverride,
+        clearFeatureFlagOverrides,
+        resetPreferences,
+    ]);
 }
+
+export const PreferencesContext = createContext<ReturnType<typeof usePreferences> | undefined>(undefined);

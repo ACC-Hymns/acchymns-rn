@@ -11,9 +11,39 @@ interface GradientButtonProps {
     primaryColor: string;
     secondaryColor: string;
     coverImageUrl?: string;
+    testID?: string;
+    accessibilityLabel?: string;
+    accessibilityHint?: string;
 }
 
 const failedCoverUrls = new Set<string>();
+
+const GradientButtonCoverImage: React.FC<{ coverImageUrl: string }> = ({
+    coverImageUrl,
+}) => {
+    const [coverLoadFailed, setCoverLoadFailed] = React.useState(
+        failedCoverUrls.has(coverImageUrl),
+    );
+
+    if (coverLoadFailed) {
+        return null;
+    }
+
+    return (
+        <Image
+            source={coverImageUrl}
+            accessible={false}
+            style={styles.coverImage}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={180}
+            onError={() => {
+                failedCoverUrls.add(coverImageUrl);
+                setCoverLoadFailed(true);
+            }}
+        />
+    );
+};
 
 const GradientButton: React.FC<GradientButtonProps> = ({
     title,
@@ -22,15 +52,10 @@ const GradientButton: React.FC<GradientButtonProps> = ({
     primaryColor,
     secondaryColor,
     coverImageUrl,
+    testID,
+    accessibilityLabel,
+    accessibilityHint,
 }) => {
-    const [coverLoadFailed, setCoverLoadFailed] = React.useState(
-        coverImageUrl ? failedCoverUrls.has(coverImageUrl) : false,
-    );
-
-    React.useEffect(() => {
-        setCoverLoadFailed(coverImageUrl ? failedCoverUrls.has(coverImageUrl) : false);
-    }, [coverImageUrl]);
-
     return (
             <TouchableOpacity
                 onPress={() => {
@@ -39,6 +64,10 @@ const GradientButton: React.FC<GradientButtonProps> = ({
                 onLongPress={onLongPress}
                 style={styles.buttonContainer}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={accessibilityLabel ?? title}
+                accessibilityHint={accessibilityHint}
+                testID={testID}
                 >
                 <LinearGradient
                     colors={[primaryColor, secondaryColor]}
@@ -46,17 +75,10 @@ const GradientButton: React.FC<GradientButtonProps> = ({
                     end={{ x: 1, y: 0 }}
                     style={styles.gradient}
                 >
-                    {!coverLoadFailed && coverImageUrl ? (
-                        <Image
-                            source={coverImageUrl}
-                            style={styles.coverImage}
-                            contentFit="cover"
-                            cachePolicy="memory-disk"
-                            transition={180}
-                            onError={() => {
-                                failedCoverUrls.add(coverImageUrl);
-                                setCoverLoadFailed(true);
-                            }}
+                    {coverImageUrl ? (
+                        <GradientButtonCoverImage
+                            key={coverImageUrl}
+                            coverImageUrl={coverImageUrl}
                         />
                     ) : null}
                     <StyledText style={styles.buttonText}>{title}</StyledText>

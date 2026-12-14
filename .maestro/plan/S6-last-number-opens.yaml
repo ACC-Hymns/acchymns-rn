@@ -1,0 +1,29 @@
+appId: com.ChristopherW.acchmns
+name: S6 Every number in a group is reachable
+tags:
+  - automatable
+  - plan
+  - selection
+  - tablet
+---
+# test_plan S6. Run on an iPad and a wide Android tablet as well as phones. The last number
+# of the 100-199 group (199) is on screen after scrolling, is tappable, and opens that song.
+# Column count may differ by device; the set of numbers may not.
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "hymnal-card-GH"
+- tapOn:
+    id: "song-range-100"
+- scrollUntilVisible:
+    element:
+      id: "song-number-GH-199"
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 80
+    centerElement: true
+- tapOn:
+    id: "song-number-GH-199"
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-199"
+    timeout: 20000

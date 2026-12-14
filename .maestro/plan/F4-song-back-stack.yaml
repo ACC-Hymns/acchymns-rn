@@ -1,0 +1,47 @@
+appId: com.ChristopherW.acchmns
+name: F4 Back stack returns through songs
+tags:
+  - automatable
+  - plan
+  - song
+---
+# test_plan F4. Three display links opened in a row should stack. Back shows song 2,
+# then song 1, then Home. If a link replaces the current song instead of pushing,
+# the first back assertion fails.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-song.yaml
+    env:
+      BOOK: GH
+      NUMBER: "1"
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      LINK: "acchymns:///display/GH/2"
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-2"
+    timeout: 20000
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      LINK: "acchymns:///display/GH/3"
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-3"
+    timeout: 20000
+- runFlow: ../subflows/go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-2"
+    timeout: 15000
+- runFlow: ../subflows/go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-1"
+    timeout: 15000
+- runFlow: ../subflows/go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "hymnal-card-GH"
+    timeout: 15000

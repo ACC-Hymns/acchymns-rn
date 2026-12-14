@@ -1,0 +1,30 @@
+appId: com.ChristopherW.acchmns
+name: P4 Help scrolls and returns
+tags:
+  - automatable
+  - plan
+  - settings
+---
+# test_plan P4. Help scrolls to the bottom rows and Back returns to Settings.
+# The rows open Google Forms and the privacy policy in the browser; following those
+# links leaves the app, so that part stays manual.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/open-settings-row.yaml
+    env:
+      ROW: "settings-help-row"
+- assertVisible:
+    id: "help-report-bug"
+- scrollUntilVisible:
+    element:
+      id: "help-reset-data"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "help-privacy-policy"
+- assertVisible:
+    id: "help-delete-hymnals"
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: "settings-title"
+    text: "Settings"

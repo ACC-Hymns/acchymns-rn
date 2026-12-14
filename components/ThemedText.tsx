@@ -1,4 +1,4 @@
-import { Text, type TextProps, StyleSheet } from 'react-native';
+import { type TextProps, StyleSheet } from 'react-native';
 
 import { useThemeColor } from '@/hooks/useThemeColor';
 import StyledText from './StyledText';
@@ -31,8 +31,9 @@ export function ThemedText({
         style,
       ]}
       {...rest}
-      children={children}
-    />
+    >
+      {children}
+    </StyledText>
   );
 }
 

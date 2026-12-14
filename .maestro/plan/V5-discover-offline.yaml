@@ -1,0 +1,45 @@
+appId: com.ChristopherW.acchmns
+name: V5 Discover offline shows a retry
+tags:
+  - automatable
+  - plan
+  - discover
+  - flags
+  - android
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - setAirplaneMode: disabled
+  - runFlow: ../subflows/reset-flags.yaml
+---
+# test_plan V5. Android only. Airplane mode, then a prompt, must show the retry and not
+# spin forever. iOS has no Maestro airplane-mode command, so that platform only opens
+# Discover. Airplane mode is cleared even when the flow fails.
+- runFlow: ../subflows/launch.yaml
+- runFlow:
+    file: ../subflows/set-flag.yaml
+    env:
+      FLAG: "discover-page"
+      MODE: "on"
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: "tab-discover"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+      - tapOn:
+          id: "discover-prompt-input"
+      - inputText: "a song about the cross"
+      - tapOn:
+          id: "discover-send-button"
+      - extendedWaitUntil:
+          visible:
+            id: "discover-retry-button"
+          timeout: 30000
+      - assertNotVisible:
+          id: "discover-results-list"
+      - setAirplaneMode: disabled

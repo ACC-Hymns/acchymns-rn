@@ -2,8 +2,8 @@
   "expo": {
     "name": "Hymnal",
     "slug": "acchymns",
-    "version": "5.0.0",
-    "runtimeVersion": "5.0.0",
+    "version": "5.0.2",
+    "runtimeVersion": "5.0.2",
     "orientation": "portrait",
     "icon": "./assets/icons/ios-light.png",
     "scheme": "acchymns",
@@ -43,6 +43,10 @@
         "foregroundImage": "./assets/icons/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
+      "buildArchs": [
+        "armeabi-v7a",
+        "arm64-v8a"
+      ],
       "intentFilters": [
         {
           "action": "VIEW",
@@ -68,18 +72,12 @@
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS"
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.ChristopherW.acchmns"
-    },
-    "web": {
-      "bundler": "metro",
-      "output": "static",
-      "favicon": "./assets/images/favicon.png",
-      "meta": {
-        "viewport": "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-      }
     },
     "plugins": [
       "expo-router",
@@ -163,9 +161,15 @@
       "expo-image",
       "expo-sharing",
       "expo-status-bar",
-      "@rnrepo/expo-config-plugin",
       "@react-native-vector-icons/ionicons",
-      "@preeternal/react-native-file-hash"
+      "@preeternal/react-native-file-hash",
+      "@rnrepo/expo-config-plugin",
+      [
+        "posthog-react-native/expo",
+        {
+          "dotenvFile": ".env.local"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

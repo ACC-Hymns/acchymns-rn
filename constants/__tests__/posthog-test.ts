@@ -33,19 +33,51 @@ describe('readPostHogApiKey', () => {
 describe('postHogProviderConfig', () => {
     it('passes the project token under both PostHog prop names', () => {
         const config = postHogProviderConfig('phc_test', 'user-1');
+
         expect(config.projectToken).toBe('phc_test');
         expect(config.apiKey).toBe('phc_test');
         expect(config.client).toBeUndefined();
+        expect(config.autocapture).toEqual({ captureScreens: false });
+        expect(config.options.host).toBe('https://us.i.posthog.com');
+        expect(config.options.disabled).toBeUndefined();
         expect(config.options.bootstrap).toEqual({ distinctId: 'user-1' });
+        expect(config.options.enableSessionReplay).toBe(true);
+        expect(config.options.errorTracking).toEqual({
+            autocapture: {
+                uncaughtExceptions: true,
+                unhandledRejections: true,
+                console: ['error', 'warn'],
+            },
+        });
     });
 
-    it('uses a stand-in client when the key is missing so launch does not throw', () => {
+    it('keeps launch alive when the key is missing', () => {
         const config = postHogProviderConfig(undefined, 'user-1');
+
         expect(config.projectToken).toBeUndefined();
         expect(config.apiKey).toBeUndefined();
+        expect(config.client).toBeDefined();
+        expect(config.options.disabled).toBe(true);
+        expect(config.autocapture).toBe(false);
+
+        expect(() => config.client?.debug(false)).not.toThrow();
+        expect(() => config.client?.capture('hymn_viewed', {})).not.toThrow();
         expect(config.client?.getFeatureFlag('discover-page')).toBeUndefined();
         expect(config.client?.getFeatureFlagResult('discover-page')).toBeUndefined();
+        expect(config.client?.getFeatureFlagPayload?.()).toBeUndefined();
         expect(config.client?.getFeatureFlags?.()).toEqual({});
-        expect(typeof config.client?.onFeatureFlags(() => undefined)).toBe('function');
+        expect(config.client?.getAllFeatureFlags?.()).toEqual([]);
+
+        const unsubscribe = config.client?.onFeatureFlags(() => undefined);
+        expect(typeof unsubscribe).toBe('function');
+        expect(() => unsubscribe?.()).not.toThrow();
+    });
+
+    it('treats an empty key the same as a missing key', () => {
+        const config = postHogProviderConfig('', 'user-1');
+
+        expect(config.projectToken).toBeUndefined();
+        expect(config.apiKey).toBeUndefined();
+        expect(config.client).toBe(postHogProviderConfig(undefined, 'user-1').client);
     });
 });

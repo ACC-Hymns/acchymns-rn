@@ -33,7 +33,8 @@ export const Colors  = {
     destructive: '#fd3b31',
     settingsButton: '#fff',
     settingsButtonTransparent: 'rgba(255, 255, 255, 0.0)',
-    buttonTap: '#DDDDDD'
+    buttonTap: '#DDDDDD',
+    tabRipple: 'rgba(0, 0, 0, 0.12)',
   },
   dark: {
     liquidGlass: 'rgba(85, 85, 85, 0.1)',
@@ -60,7 +61,8 @@ export const Colors  = {
     fadedIcon: '#9BA1A6',
     divider: '#333333',
     destructive: '#fd3b31',
-    buttonTap: '#141414'
+    buttonTap: '#141414',
+    tabRipple: 'rgba(255, 255, 255, 0.12)',
   },
 };
 

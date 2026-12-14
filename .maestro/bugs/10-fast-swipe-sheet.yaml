@@ -1,0 +1,34 @@
+appId: com.ChristopherW.acchmns
+name: Fast swipe sheet
+tags:
+  - automatable
+  - bug
+---
+# useSongDocument has no generation token. Three swipes from Gospel Hymns 1
+# should land on 4, Thanks Returned. Another title means a stale sheet won.
+- runFlow: ../subflows/launch.yaml
+- tapOn: "Search"
+- tapOn:
+    point: "40%,20%"
+- inputText: "All People that on Earth"
+- extendedWaitUntil:
+    visible: ".*All People that on Earth.*"
+    timeout: 30000
+- tapOn:
+    point: "50%,36%"
+- extendedWaitUntil:
+    visible: "Song 1|Hymn 1"
+    timeout: 15000
+- swipe:
+    direction: LEFT
+    duration: 150
+- swipe:
+    direction: LEFT
+    duration: 150
+- swipe:
+    direction: LEFT
+    duration: 150
+- extendedWaitUntil:
+    visible: "Song 4|Hymn 4"
+    timeout: 15000
+- takeScreenshot: after-three-swipes

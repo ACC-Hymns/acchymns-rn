@@ -1,0 +1,29 @@
+appId: com.ChristopherW.acchmns
+name: K1 Universal links open the song
+tags:
+  - automatable
+  - plan
+  - links
+---
+# test_plan K1. Cold-open https://acchymns.app/display/GH/4 and the www host. Both should
+# land on song 4. On a simulator without associated domains this opens Safari instead;
+# the flow still asserts the song screen so that miss is a failure, not a skip.
+- runFlow: ../subflows/launch.yaml
+- stopApp
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      LINK: "https://acchymns.app/display/GH/4"
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-4"
+    timeout: 20000
+- stopApp
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      LINK: "https://www.acchymns.app/display/GH/4"
+- extendedWaitUntil:
+    visible:
+      id: "song-screen-GH-4"
+    timeout: 20000

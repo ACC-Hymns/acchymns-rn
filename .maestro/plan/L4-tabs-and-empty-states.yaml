@@ -1,0 +1,55 @@
+appId: com.ChristopherW.acchmns
+name: L4 Every tab opens
+tags:
+  - automatable
+  - plan
+  - launch
+---
+# test_plan L4. Visits Home, Search, Bookmarks and Settings and checks each one's own
+# marker. Discover is only checked when its tab exists; the New badge belongs to the
+# manual pass because it needs a build that has never opened the tab.
+- runFlow: ../subflows/launch.yaml
+- assertVisible:
+    id: "tab-home"
+    selected: true
+- assertVisible:
+    id: "home-title"
+- tapOn:
+    id: "tab-search"
+- assertVisible:
+    id: "tab-search"
+    selected: true
+- assertVisible:
+    id: "search-input"
+- tapOn:
+    id: "tab-bookmarks"
+- assertVisible:
+    id: "tab-bookmarks"
+    selected: true
+- assertVisible:
+    id: "bookmarks-search-input"
+- tapOn:
+    id: "tab-settings"
+- assertVisible:
+    id: "tab-settings"
+    selected: true
+- assertVisible:
+    id: "settings-title"
+- assertVisible:
+    id: "settings-app-version"
+- runFlow:
+    when:
+      visible:
+        id: "tab-discover"
+    commands:
+      - tapOn:
+          id: "tab-discover"
+      - assertVisible:
+          id: "tab-discover"
+          selected: true
+      - assertVisible:
+          id: "discover-prompt-input"
+- tapOn:
+    id: "tab-home"
+- assertVisible:
+    id: "hymnal-card-GH"

@@ -1,13 +1,11 @@
 import { Alert } from 'react-native';
-import { BroadcastTarget } from '@/constants/displayCommand';
+import { BroadcastTarget, DisplayCommand } from '@/constants/displayCommand';
 import { getBroadcastTargetForChurch } from '@/constants/broadcastAuth';
 import { HymnalContextType } from '@/constants/context';
 import {
     publishDisplayCommand,
     PublishDisplayCommandResult,
 } from '@/scripts/broadcastDispatcher';
-import { DisplayCommand } from '@/constants/displayCommand';
-
 type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
 
 export function getBroadcastPublishOptions(context: HymnalContextType | undefined) {
