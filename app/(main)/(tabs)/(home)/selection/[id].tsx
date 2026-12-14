@@ -15,6 +15,7 @@ import { getKeypadColumns, getKeypadGridWidth } from '@/scripts/keypadGrid';
 import { useEcampBannerScrollContentInset } from '@/hooks/useEcampBannerScrollContentInset';
 import { logSongLoad } from '@/scripts/songLoadLog';
 import { groupSongNumbers } from '@/scripts/songNumberGroups';
+import { orderedSongNumbers } from '@/scripts/songOrder';
 import { useI18n } from '@/hooks/useI18n';
 
 const SONG_NUMBER_ITEM_SIZE = 60;
@@ -114,7 +115,7 @@ export default function SelectionScreen() {
                         <View style={{ flex: 1 }}>
                             {(context?.legacyNumberGrouping) ? (
                                 <FlatList // NUMERICAL LIST
-                                    data={Object.keys(songs).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))}
+                                    data={orderedSongNumbers(Object.keys(songs))}
                                     keyExtractor={(item) => item}
                                     key={`legacy-${numColumns}`}
                                     numColumns={numColumns}

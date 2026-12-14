@@ -2,17 +2,27 @@ import type { PostHog, PostHogOptions } from 'posthog-react-native';
 
 export const POSTHOG_HOST = 'https://us.i.posthog.com';
 
+type LaunchPostHogClient = PostHog & {
+    getFeatureFlagPayload?: () => unknown;
+    getFeatureFlags?: () => Record<string, unknown> | undefined;
+    getAllFeatureFlags?: () => unknown[] | undefined;
+};
+
 export type PostHogProviderConfig = {
+    /** Read by posthog-react-native 5. */
     projectToken?: string;
-    client?: PostHog;
+    /** Read by posthog-react-native 4. Ignored by version 5. */
+    apiKey?: string;
+    client?: LaunchPostHogClient;
     options: PostHogOptions;
+    autocapture: false | { captureScreens: false };
 };
 
 /**
- * Store builds inline the project key at bundle time. When that variable
- * is missing, constructing PostHogProvider with a real client throws during the
- * first render and Android kills the process. This stand-in satisfies the hooks
- * that read the client and does not open a network connection.
+ * Store builds inline the project key at bundle time. PostHog throws during
+ * the first render when neither a project key nor a client is set, which kills
+ * the process on launch. This stand-in satisfies the flag hooks and does not
+ * open a network connection.
  */
 const disabledPostHogClient = {
     debug() {},
@@ -26,13 +36,19 @@ const disabledPostHogClient = {
     getFeatureFlagResult() {
         return undefined;
     },
+    getFeatureFlagPayload() {
+        return undefined;
+    },
+    getFeatureFlags() {
+        return {};
+    },
     getAllFeatureFlags() {
         return [];
     },
     onFeatureFlags() {
         return () => {};
     },
-} as unknown as PostHog;
+} as unknown as LaunchPostHogClient;
 
 let missingKeyLogged = false;
 
@@ -69,11 +85,13 @@ export function postHogProviderConfig(apiKey: string | undefined, stableUserId: 
                 host: POSTHOG_HOST,
                 disabled: true,
             },
+            autocapture: false,
         };
     }
 
     return {
         projectToken: apiKey,
+        apiKey,
         options: {
             host: POSTHOG_HOST,
             bootstrap: {
@@ -82,11 +100,12 @@ export function postHogProviderConfig(apiKey: string | undefined, stableUserId: 
             enableSessionReplay: true,
             errorTracking: {
                 autocapture: {
-                  uncaughtExceptions: true,
-                  unhandledRejections: true,
-                  console: ['error', 'warn'],
+                    uncaughtExceptions: true,
+                    unhandledRejections: true,
+                    console: ['error', 'warn'],
                 },
-              },
+            },
         },
+        autocapture: { captureScreens: false },
     };
 }

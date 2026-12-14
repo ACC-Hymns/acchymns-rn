@@ -368,12 +368,7 @@ function RootLayoutContent() {
 
     const postHog = postHogProviderConfig(readPostHogApiKey(), stableUserId);
     return (
-        <PostHogProvider
-            projectToken={postHog.projectToken}
-            client={postHog.client}
-            options={postHog.options}
-            autocapture={{ captureScreens: false }}
-        >
+        <PostHogProvider {...(postHog as React.ComponentProps<typeof PostHogProvider>)}>
             <PostHogIdentity stableUserId={stableUserId} onFeatureFlagsReady={onFeatureFlagsReady} />
             <GestureHandlerRootView style={{ flex: 1 }}>
                 <PreferencesContext.Provider value={preferences}>
